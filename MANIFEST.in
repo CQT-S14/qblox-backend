@@ -1,0 +1,5 @@
+include environment.md ROADMAP.md requirements-dev-lock.txt
+include qblox-compiler/SOURCE.md
+recursive-include examples *.py *.json
+recursive-include tests *.py *.json *.txt
+recursive-include docs *.md

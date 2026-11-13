@@ -1,0 +1,11 @@
+qblox-backend
+
+The original backend structure and public interface were based on qm-backend
+(CQT-S14). qm-backend is itself based on qibo-qm-provider by Arthur Strauss:
+https://github.com/arthurostrauss/qibo-qm-provider
+
+The bundled compiler and relocated hardware runner/schedule emulator originate in
+qibo-qrc (qibo_qrc_implementation), commit 2509b942357f4fff645ffd428959e8652c599c07.
+See qblox-compiler/SOURCE.md for source locations and consolidation changes.
+
+qblox-instruments is a separate vendor dependency; its own license applies.

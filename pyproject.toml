@@ -1,0 +1,36 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "qblox-backend"
+version = "0.0.1.dev0"
+description = "Qibo conditional circuits compiled to Qblox QRC instrument programs"
+readme = "README.md"
+requires-python = ">=3.12,<3.14"
+license = "Apache-2.0"
+license-files = ["LICENSE", "NOTICE"]
+# Install the CQT-S14 Qibo fork (eo-qm-backend) first; the compiler is bundled.
+dependencies = [
+  "qibo==0.3.7",
+  "numpy>=2.0,<3",
+  "lark>=1.1",
+  "pydantic>=2.4",
+  "PyYAML>=6,<7",
+  "qblox-instruments==1.4.1",
+]
+
+[project.optional-dependencies]
+tests = ["pytest>=8"]
+
+[tool.setuptools.package-dir]
+qblox_backend = "src/qblox_backend"
+qblox_compiler = "qblox-compiler/src/qblox_compiler"
+
+[tool.setuptools.packages.find]
+where = ["src", "qblox-compiler/src"]
+include = ["qblox_backend*", "qblox_compiler*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["tests", "tests/compiler"]
