@@ -203,9 +203,13 @@ def test_hardware_runner_main_with_vendor_dummy_only(target):
         return execute(self, compiled, timeout, inject if self._owns_cluster else before_start)
     previous = _Global._backend, _Global._transpiler
     try:
-        with patch("qblox_instruments.Cluster", side_effect=connect), \
+        # SSRO fitting has separate integration coverage; this checks that the
+        # example explicitly requests calibration before hardware circuit execution.
+        with patch.object(module, "calibrate_readout") as calibration, \
+             patch("qblox_instruments.Cluster", side_effect=connect), \
              patch.object(HardwareRunner, "_execute", run), patch("builtins.print") as output:
             module.main()
+        assert calibration.call_count == (1 if target == "cluster" else 0)
         assert connections == (["192.168.0.80"] if target == "cluster" else [])
         assert qibo.get_backend().target == target
         assert qibo.get_backend()._runner._cluster is None

@@ -87,6 +87,12 @@ Final measurements use Qibo's `samples()`, `frequencies()` and empirical
 intermediate measurements. `joint_frequencies()` preserves their shot correlations.
 Results can be dumped/loaded; live connections and prepared programs are not restored.
 
+Measured readout settings can be applied with
+`backend.set_readout_discriminator("q2", rotation_degrees=angle, integrated_threshold=threshold)`.
+The threshold uses SDK-integrated I/Q units. This updates subsequent compilation
+and instrument configuration in memory; it does not rewrite the source YAML or
+perform a calibration automatically.
+
 ## Examples and checks
 
 Every example uses Carlo's same Garnet configuration pair. Changing only `target`
@@ -94,6 +100,8 @@ selects hardware or schedule emulation; it does not change wiring, calibration o
 the user-supplied `physical_qubits` tuple.
 
 - [Fast reset](examples/fast_reset.py): physical q2, 1,000 shots, explicit hardware target.
+  Measures and verifies a fresh SSRO discriminator before running on hardware;
+  the source YAML is unchanged. Emulation skips hardware calibration.
 - [T-gate teleportation](examples/t_gate_teleportation.py): 10,000 shots.
 - [Quantum-state teleportation](examples/quantum_state_teleportation.py): 1,000 shots.
 - [Repetition code](examples/repetition_code.py): 1,000 shots.

@@ -422,7 +422,10 @@ class Scheduler:
         theta = theta % (2 * math.pi)
         if theta > math.pi:
             theta, phi = 2 * math.pi - theta, phi + math.pi
-        duration = self._drive(name).duration
+        # Preserve the calibrated waveform length in DriveConfig. A play starts
+        # those exact samples, then its output is zero until the next grid point.
+        samples = self._drive(name).duration
+        duration = ((samples + GRID - 1) // GRID) * GRID
         if theta > EPS:
             out.append(
                 TimedOp(

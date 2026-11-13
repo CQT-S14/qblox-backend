@@ -1,7 +1,9 @@
 """Description of the hardware: cluster modules, qubits and their calibration.
 
-All durations are in ns and must be multiples of 4 (the Q1 sequencer time grid used
-here). Frequencies are in Hz. Amplitudes are relative to the full scale (``[-1, 1]``).
+Durations are in ns. Drive waveforms have 1 ns sample resolution; their scheduled
+instruction spacing is rounded up to the 4 ns Q1 grid with trailing idle time.
+Other timing fields must be multiples of 4. Frequencies are in Hz. Amplitudes are
+relative to the full scale (``[-1, 1]``).
 """
 
 from __future__ import annotations
@@ -58,19 +60,14 @@ class DriveConfig(_Model):
     frequency: float
     pi_amplitude: float
     """Amplitude of a pi rotation."""
-    duration: int = 40
+    duration: int = Field(default=40, gt=0)
+    """Exact waveform length in 1 ns samples, excluding trailing scheduling idle."""
     rel_sigma: float = 0.2
     """Gaussian sigma relative to the duration."""
     drag_beta: float = 0.0
     """DRAG coefficient, in ns."""
     waveform: Literal["legacy_drag", "carlo_drag"] = "legacy_drag"
     """Select the calibrated waveform recipe, not an inferred default."""
-
-    @field_validator("duration")
-    @classmethod
-    def _grid(cls, v):
-        return _on_grid(v)
-
 
 class ReadoutConfig(_Model):
     slot: int

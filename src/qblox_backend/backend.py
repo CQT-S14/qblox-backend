@@ -92,6 +92,30 @@ class QbloxBackend(NumpyBackend):
 
         return prepare_circuit(self, circuit, nshots=nshots, preflight=preflight)
 
+    def set_readout_discriminator(self, qubit, *, rotation_degrees, integrated_threshold):
+        """Apply measured readout settings in memory for subsequent compilations.
+
+        ``integrated_threshold`` uses the SDK-returned integrated I/Q units,
+        before division by integration length. No YAML files are modified.
+        The updated model is also used when hardware execution resets/configures
+        the Cluster, so the override is not lost at the next execution.
+        """
+        import math
+
+        if qubit not in self.configuration.qubits:
+            raise ValueError(f"Unknown physical qubit: {qubit}")
+        rotation = float(rotation_degrees)
+        threshold = float(integrated_threshold)
+        if not math.isfinite(rotation) or not math.isfinite(threshold):
+            raise ValueError("Readout rotation and threshold must be finite")
+        payload = self.configuration.model_dump()
+        readout = payload["qubits"][qubit]["readout"]
+        readout["rotation"] = math.radians(rotation % 360)
+        readout["threshold"] = threshold / readout["integration_length"]
+        updated = type(self.configuration).model_validate(payload)
+        self.configuration = updated
+        self._runner.config = updated
+
     def execute_circuit(self, circuit, initial_state=None, nshots=1000):
         """Prepare and execute one circuit, retaining final and feedback outcomes."""
         if initial_state is not None:

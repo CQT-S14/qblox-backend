@@ -41,10 +41,12 @@ def _number(value, label):
     return result
 
 
-def _ns(value, label):
+def _ns(value, label, *, on_grid=True):
     duration = _number(value, label) * 1e9
     nearest = round(duration)
-    if not math.isclose(duration, nearest, rel_tol=0, abs_tol=1e-6) or nearest % 4:
+    if not math.isclose(duration, nearest, rel_tol=0, abs_tol=1e-6):
+        raise ValueError(f"{label} must convert to a whole number of ns; got {duration} ns")
+    if on_grid and nearest % 4:
         raise ValueError(f"{label} must convert to a whole number of 4 ns steps; got {duration} ns")
     return nearest
 
@@ -143,7 +145,9 @@ def _convert(directory, dut, hardware):
             raise ValueError(f"Unsupported measurement waveform or integration weights for {name}")
         if any(measurement[k].get("data") for k in ("acq_weights_a", "acq_weights_b")):
             raise ValueError(f"Weighted integration is not supported for {name}")
-        duration = _ns(rotation["duration"], f"{name}.rxy.duration")
+        # Waveform samples have 1 ns resolution. Only instruction spacing must
+        # follow the sequencer's 4 ns grid; scheduling adds trailing idle time.
+        duration = _ns(rotation["duration"], f"{name}.rxy.duration", on_grid=False)
         ro_duration = _ns(measurement["pulse_duration"], f"{name}.measure.pulse_duration")
         integration = _ns(measurement["integration_time"], f"{name}.measure.integration_time")
         tof = _ns(measurement["acq_delay"], f"{name}.acq_delay")
