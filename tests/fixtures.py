@@ -7,7 +7,7 @@ import os
 from qibo.backends import _Global
 
 ROOT = Path(__file__).resolve().parents[1]
-PLATFORM = Path(os.environ.get("QBLOX_TEST_CONFIG", ROOT / "tmp_config_sources/carlo_config_files")).resolve()
+PLATFORM = Path(os.environ.get("QBLOX_TEST_CONFIG", ROOT / "configs/garnet")).resolve()
 PLATFORMS = PLATFORM.parent
 
 

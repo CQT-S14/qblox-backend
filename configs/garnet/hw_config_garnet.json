@@ -1,0 +1,322 @@
+{
+    "config_type": "QbloxHardwareCompilationConfig",
+    "hardware_description": {
+        "cluster": {
+            "instrument_type": "Cluster",
+            "modules": {
+                "2": {
+                    "instrument_type": "QRC"
+                },
+                "5": {
+                    "instrument_type": "QRC"
+                },
+                "8": {
+                    "instrument_type": "QCM"
+                },
+                "10": {
+                    "instrument_type": "QCM"
+                },
+                "12": {
+                    "instrument_type": "QCM"
+                },
+                "14": {
+                    "instrument_type": "QCM"
+                },
+                "16": {
+                    "instrument_type": "QCM"
+                },
+                "18": {
+                    "instrument_type": "QCM"
+                }
+            },
+            "sequence_to_file": false,
+            "ref": "internal",
+            "ip": "192.168.0.80"
+        }
+    },
+    "hardware_options": {
+        "output_att": {
+            "q10:mw-q10.01": 0,
+            "q10:res-q10.ro": 16,
+            "q1:mw-q1.01": 0,
+            "q1:res-q1.ro": 16,
+            "q2:mw-q2.01": 0,
+            "q2:res-q2.ro": 16,
+            "q3:mw-q3.01": 0,
+            "q3:res-q3.ro": 16,
+            "q4:mw-q4.01": 0,
+            "q4:res-q4.ro": 16,
+            "q5:mw-q5.01": 0,
+            "q5:res-q5.ro": 16,
+            "q6:mw-q6.01": 0,
+            "q6:res-q6.ro": 16,
+            "q7:mw-q7.01": 0,
+            "q7:res-q7.ro": 16,
+            "q9:mw-q9.01": 0,
+            "q9:res-q9.ro": 16
+        },
+        "input_att": {
+            "q10:res-q10.ro": 35,
+            "q1:res-q1.ro": 30,
+            "q2:res-q2.ro": 30,
+            "q3:res-q3.ro": 35,
+            "q4:res-q4.ro": 35,
+            "q5:res-q5.ro": 30,
+            "q6:res-q6.ro": 30,
+            "q7:res-q7.ro": 30,
+            "q9:res-q9.ro": 35
+        },
+        "modulation_frequencies": {
+            "q10:mw-q10.01": {
+                "lo_freq": 4700000000.0
+            },
+            "q10:res-q10.ro": {
+                "lo_freq": 5400000000.0
+            },
+            "q1:mw-q1.01": {
+                "lo_freq": 4400000000.0
+            },
+            "q1:res-q1.ro": {
+                "lo_freq": 5400000000.0
+            },
+            "q2:mw-q2.01": {
+                "lo_freq": 4700000000.0
+            },
+            "q2:res-q2.ro": {
+                "lo_freq": 5400000000.0
+            },
+            "q3:mw-q3.01": {
+                "lo_freq": 4400000000.0
+            },
+            "q3:res-q3.ro": {
+                "lo_freq": 5400000000.0
+            },
+            "q4:mw-q4.01": {
+                "lo_freq": 4700000000.0
+            },
+            "q4:res-q4.ro": {
+                "lo_freq": 5400000000.0
+            },
+            "q5:mw-q5.01": {
+                "lo_freq": 4400000000.0
+            },
+            "q5:res-q5.ro": {
+                "lo_freq": 5400000000.0
+            },
+            "q6:mw-q6.01": {
+                "lo_freq": 4700000000.0
+            },
+            "q6:res-q6.ro": {
+                "lo_freq": 5400000000.0
+            },
+            "q7:mw-q7.01": {
+                "lo_freq": 4400000000.0
+            },
+            "q7:res-q7.ro": {
+                "lo_freq": 5400000000.0
+            },
+            "q9:mw-q9.01": {
+                "lo_freq": 4400000000.0
+            },
+            "q9:res-q9.ro": {
+                "lo_freq": 5400000000.0
+            }
+        }
+    },
+    "connectivity": {
+        "graph": [
+            [
+                "cluster.module2.complex_output_0",
+                "q1:res"
+            ],
+            [
+                "cluster.module2.complex_input_0",
+                "q1:res"
+            ],
+            [
+                "cluster.module2.complex_output_0",
+                "q2:res"
+            ],
+            [
+                "cluster.module2.complex_input_0",
+                "q2:res"
+            ],
+            [
+                "cluster.module2.complex_output_0",
+                "q5:res"
+            ],
+            [
+                "cluster.module2.complex_input_0",
+                "q5:res"
+            ],
+            [
+                "cluster.module2.complex_output_0",
+                "q6:res"
+            ],
+            [
+                "cluster.module2.complex_input_0",
+                "q6:res"
+            ],
+            [
+                "cluster.module2.complex_output_0",
+                "q7:res"
+            ],
+            [
+                "cluster.module2.complex_input_0",
+                "q7:res"
+            ],
+            [
+                "cluster.module5.complex_output_0",
+                "q3:res"
+            ],
+            [
+                "cluster.module5.complex_input_0",
+                "q3:res"
+            ],
+            [
+                "cluster.module5.complex_output_0",
+                "q4:res"
+            ],
+            [
+                "cluster.module5.complex_input_0",
+                "q4:res"
+            ],
+            [
+                "cluster.module5.complex_output_0",
+                "q9:res"
+            ],
+            [
+                "cluster.module5.complex_input_0",
+                "q9:res"
+            ],
+            [
+                "cluster.module5.complex_output_0",
+                "q10:res"
+            ],
+            [
+                "cluster.module5.complex_input_0",
+                "q10:res"
+            ],
+            [
+                "cluster.module5.complex_output_1",
+                "q1:mw"
+            ],
+            [
+                "cluster.module5.complex_output_5",
+                "q2:mw"
+            ],
+            [
+                "cluster.module5.complex_output_4",
+                "q3:mw"
+            ],
+            [
+                "cluster.module2.complex_output_1",
+                "q4:mw"
+            ],
+            [
+                "cluster.module5.complex_output_2",
+                "q5:mw"
+            ],
+            [
+                "cluster.module5.complex_output_3",
+                "q6:mw"
+            ],
+            [
+                "cluster.module2.complex_output_5",
+                "q7:mw"
+            ],
+            [
+                "cluster.module2.complex_output_4",
+                "q9:mw"
+            ],
+            [
+                "cluster.module2.complex_output_3",
+                "q10:mw"
+            ],
+            [
+                "cluster.module8.real_output_0",
+                "q2:fl"
+            ],
+            [
+                "cluster.module10.real_output_2",
+                "q4:fl"
+            ],
+            [
+                "cluster.module8.real_output_1",
+                "q6:fl"
+            ],
+            [
+                "cluster.module8.real_output_2",
+                "q10:fl"
+            ],
+            [
+                "cluster.module12.real_output_0",
+                "c1to2:fl"
+            ],
+            [
+                "cluster.module14.real_output_2",
+                "c1to4:fl"
+            ],
+            [
+                "cluster.module14.real_output_0",
+                "c2to5:fl"
+            ],
+            [
+                "cluster.module8.real_output_3",
+                "c3to4:fl"
+            ],
+            [
+                "cluster.module12.real_output_1",
+                "c3to8:fl"
+            ],
+            [
+                "cluster.module16.real_output_1",
+                "c4to5:fl"
+            ],
+            [
+                "cluster.module16.real_output_3",
+                "c4to9:fl"
+            ],
+            [
+                "cluster.module18.real_output_1",
+                "c5to6:fl"
+            ],
+            [
+                "cluster.module10.real_output_3",
+                "c5to10:fl"
+            ],
+            [
+                "cluster.module12.real_output_3",
+                "c6to7:fl"
+            ],
+            [
+                "cluster.module10.real_output_1",
+                "c6to11:fl"
+            ],
+            [
+                "cluster.module12.real_output_2",
+                "c7to12:fl"
+            ],
+            [
+                "cluster.module14.real_output_1",
+                "c8to9:fl"
+            ],
+            [
+                "cluster.module18.real_output_2",
+                "c9to10:fl"
+            ],
+            [
+                "cluster.module14.real_output_3",
+                "c9to14:fl"
+            ],
+            [
+                "cluster.module16.real_output_2",
+                "c10to11:fl"
+            ],
+            [
+                "cluster.module18.real_output_3",
+                "c10to15:fl"
+            ]
+        ]
+    }
+}

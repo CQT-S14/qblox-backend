@@ -9,7 +9,7 @@ from circuits import CASES
 from fixtures import PLATFORM
 
 
-@pytest.mark.skipif(not (Path(__file__).parents[1] / "tmp_config_sources/carlo_config_files/dut_config_garnet.yaml").is_file(), reason="Supply the runner's Carlo source files; no placeholder fallback")
+@pytest.mark.skipif(not (Path(__file__).parents[1] / "configs/garnet/dut_config_garnet.yaml").is_file(), reason="Supply the runner's Carlo source files; no placeholder fallback")
 @pytest.mark.parametrize("name", CASES)
 @pytest.mark.parametrize("target", ["emulator", "cluster"])
 def test_runner_configuration_and_missing_calibration(name, target):

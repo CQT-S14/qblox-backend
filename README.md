@@ -14,9 +14,8 @@ The existing emulator simulates schedules, not generated Q1ASM; instruction-leve
 emulation is deferred.
 
 For the first real-configuration test, review
-[fast_reset.py](examples/fast_reset.py) and
-[Garnet setup and assumptions](docs/garnet_configuration.md). It explicitly targets
-hardware on physical q2 for 1,000 shots.
+[fast_reset.py](examples/fast_reset.py). It explicitly targets hardware on
+physical q2 for 1,000 shots.
 
 ## Installation
 
@@ -40,7 +39,7 @@ from qibo import Circuit, gates
 
 qibo.set_backend(
     "qblox-backend",
-    configuration_path="tmp_config_sources/carlo_config_files",
+    configuration_path="/path/to/your/configuration",
     physical_qubits=("q2",),  # User supplies logical wire 0 -> physical q2
     target="emulator",  # Use "cluster" to execute on the real instruments.
 )
@@ -67,6 +66,9 @@ emulation. `configuration_path` points to a directory containing either `platfor
 Alternatively, set `QBLOX_BACKEND_PLATFORMS` to a parent directory and pass
 `platform="configuration-folder-name"`. This name selects configuration for this
 backend, not a QiboLab Platform.
+
+Hardware and emulation use the same lab configuration pair. Set
+`configuration_path` to its containing directory.
 
 The model consumed by compilation is
 `qblox_compiler.configuration.PlatformConfig`. The backend's `configuration/`
@@ -120,7 +122,7 @@ with measurements before those branches. Measurements inside branches are unsupp
 by both the current Qibo API and the compiler and remain out of scope.
 
 Carlo's calibration waveform/threshold conventions are explicit assumptions awaiting
-confirmation; see [the configuration notes](docs/garnet_configuration.md).
+confirmation.
 
 The compiler accepts a defined OpenQASM 3 subset. It does not implement arbitrary
 classical computations, loops, timing statements or `defcal`. Instrument sequencer,
@@ -129,5 +131,4 @@ unsupported.
 
 > **Warning:** execution resets the whole Cluster, requiring exclusive reservation; it restores all configured biases and leaves them at their operating values after closing the connection.
 
-See [ROADMAP.md](ROADMAP.md) for deferred work and
-[qblox-compiler/SOURCE.md](qblox-compiler/SOURCE.md) for the compiler source baseline.
+See [qblox-compiler/SOURCE.md](qblox-compiler/SOURCE.md) for the compiler source baseline.

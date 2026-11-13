@@ -1,7 +1,7 @@
 # Offline verification
 
 Run `python -m pytest` after supplying Carlo's `dut_config_garnet.yaml` and
-`hw_config_garnet.json` under `tmp_config_sources/carlo_config_files`. Test helpers
+`hw_config_garnet.json` under `configs/garnet`. Test helpers
 can alternatively read `QBLOX_TEST_CONFIG`. Standalone runner checks require the
 source path selected in the runner itself. There is no synthetic valid platform or
 emulator fallback when those sources are absent.

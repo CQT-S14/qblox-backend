@@ -75,7 +75,7 @@ by this build.
 
 All current execution/emulation tests load Carlo's source pair. The old synthetic
 platform and its digest fixture have been removed. Supply the files at the normal
-`tmp_config_sources/carlo_config_files` location; `QBLOX_TEST_CONFIG` can point the
+`configs/garnet` location; `QBLOX_TEST_CONFIG` can point the
 compiler/backend test helpers at another containing directory. Runner tests use the
 path visibly selected by their script. Tests requiring missing real two-qubit
 calibration are skipped rather than installing fake calibration; parser/gate-matrix

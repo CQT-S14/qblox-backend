@@ -31,7 +31,7 @@ def main():
     qibo.set_backend(
         "qblox-backend",
         configuration_path=Path(__file__).resolve().parents[1]
-        / "tmp_config_sources" / "carlo_config_files",
+        / "configs" / "garnet",
         physical_qubits=("q1", "q2", "q5"),  # User-supplied placement; verify calibrated pairs.
         target="emulator",  # Use "cluster" to execute on the real instruments.
     )

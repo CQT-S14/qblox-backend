@@ -20,7 +20,7 @@ def resolve_configuration_path(*, platform=None, configuration_path=None):
     if not isinstance(platform, str):
         raise TypeError("platform must be a string naming a QRC configuration")
     if not platform.strip() or platform in {".", ".."} or "/" in platform or "\\" in platform:
-        raise ValueError("platform must be a single configuration-folder name, such as 'carlo_config_files'")
+        raise ValueError("platform must be a single configuration-folder name, such as 'garnet'")
     root = os.environ.get(PLATFORMS_VARIABLE)
     if root is None or not root.strip():
         raise RuntimeError(

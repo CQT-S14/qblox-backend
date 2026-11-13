@@ -1,0 +1,1900 @@
+!QuantumDevice
+name: dut_config_garnet
+elements:
+  q1: !FluxTunableTransmonElement
+    name: q1
+    reset:
+      name: reset
+      duration: 0.0002
+    rxy:
+      name: rxy
+      amp180: 0.32551654602347807
+      beta: -8.172122483668772e-10
+      duration: 2e-07
+    measure:
+      name: measure
+      pulse_type: SquarePulse
+      pulse_amp: 0.13
+      pulse_duration: 1e-06
+      acq_label: 0
+      acq_delay: 3.2400000000000004e-07
+      integration_time: 1e-06
+      reset_clock_phase: true
+      acq_weights_a: !numpy.ndarray
+        dtype: float64
+        shape: [0]
+        data: []
+      acq_weights_b: !numpy.ndarray
+        dtype: float64
+        shape: [0]
+        data: []
+      acq_weight_type: SSB
+      acq_rotation: 292.258488077562
+      acq_threshold: -0.0012322886664485225
+      num_points: 1
+    pulse_compensation:
+      name: pulse_compensation
+      max_compensation_amp: .nan
+      time_grid: .nan
+      sampling_rate: .nan
+      min_duration: .nan
+    ports:
+      name: ports
+      microwave: q1:mw
+      flux: q1:fl
+      readout: q1:res
+    clock_freqs:
+      name: clock_freqs
+      f01: 4310269339.914791
+      f12: 0.0
+      readout: 4963809475.171252
+    flux_params:
+      name: flux_params
+      sweet_spot: 0.0
+      flux_period: .nan
+      asymmetry: .nan
+      crosstalk_vector: {}
+    pi_half:
+      name: pi_half
+      amp90: 0.2617467539557894
+    resonator_params:
+      name: resonator_params
+      frequency: 4981870060.015003
+  q3: !FluxTunableTransmonElement
+    name: q3
+    reset:
+      name: reset
+      duration: 0.0002
+    rxy:
+      name: rxy
+      amp180: 0.1060454368668969
+      beta: -8.172122483668772e-10
+      duration: 2e-07
+    measure:
+      name: measure
+      pulse_type: SquarePulse
+      pulse_amp: 0.13
+      pulse_duration: 1e-06
+      acq_label: 0
+      acq_delay: 3.2400000000000004e-07
+      integration_time: 1e-06
+      reset_clock_phase: true
+      acq_weights_a: !numpy.ndarray
+        dtype: float64
+        shape: [0]
+        data: []
+      acq_weights_b: !numpy.ndarray
+        dtype: float64
+        shape: [0]
+        data: []
+      acq_weight_type: SSB
+      acq_rotation: 233.025231713843
+      acq_threshold: -0.0020281010166501206
+      num_points: 1
+    pulse_compensation:
+      name: pulse_compensation
+      max_compensation_amp: .nan
+      time_grid: .nan
+      sampling_rate: .nan
+      min_duration: .nan
+    ports:
+      name: ports
+      microwave: q3:mw
+      flux: q3:fl
+      readout: q3:res
+    clock_freqs:
+      name: clock_freqs
+      f01: 4330209163.417891
+      f12: 0.0
+      readout: 4971192006.253504
+    flux_params:
+      name: flux_params
+      sweet_spot: 0.0
+      flux_period: .nan
+      asymmetry: .nan
+      crosstalk_vector: {}
+    pi_half:
+      name: pi_half
+      amp90: 0.2617467539557894
+    resonator_params:
+      name: resonator_params
+      frequency: 4979980045.011253
+  q5: !FluxTunableTransmonElement
+    name: q5
+    reset:
+      name: reset
+      duration: 0.0002
+    rxy:
+      name: rxy
+      amp180: 0.671671376058989
+      beta: -8.172122483668772e-10
+      duration: 2e-07
+    measure:
+      name: measure
+      pulse_type: SquarePulse
+      pulse_amp: 0.13
+      pulse_duration: 1e-06
+      acq_label: 0
+      acq_delay: 3.2400000000000004e-07
+      integration_time: 1e-06
+      reset_clock_phase: true
+      acq_weights_a: !numpy.ndarray
+        dtype: float64
+        shape: [0]
+        data: []
+      acq_weights_b: !numpy.ndarray
+        dtype: float64
+        shape: [0]
+        data: []
+      acq_weight_type: SSB
+      acq_rotation: 314.5686077140434
+      acq_threshold: 0.004390452962580012
+      num_points: 1
+    pulse_compensation:
+      name: pulse_compensation
+      max_compensation_amp: .nan
+      time_grid: .nan
+      sampling_rate: .nan
+      min_duration: .nan
+    ports:
+      name: ports
+      microwave: q5:mw
+      flux: q5:fl
+      readout: q5:res
+    clock_freqs:
+      name: clock_freqs
+      f01: 4322083545.335678
+      f12: 0.0
+      readout: 5263205090.037375
+    flux_params:
+      name: flux_params
+      sweet_spot: 0.0
+      flux_period: .nan
+      asymmetry: .nan
+      crosstalk_vector: {}
+    pi_half:
+      name: pi_half
+      amp90: 0.2617467539557894
+    resonator_params:
+      name: resonator_params
+      frequency: 5287076309.077269
+  q6: !FluxTunableTransmonElement
+    name: q6
+    reset:
+      name: reset
+      duration: 0.0002
+    rxy:
+      name: rxy
+      amp180: 0.4816588729771353
+      beta: -8.172122483668772e-10
+      duration: 2e-07
+    measure:
+      name: measure
+      pulse_type: SquarePulse
+      pulse_amp: 0.13
+      pulse_duration: 1e-06
+      acq_label: 0
+      acq_delay: 3.2400000000000004e-07
+      integration_time: 1e-06
+      reset_clock_phase: true
+      acq_weights_a: !numpy.ndarray
+        dtype: float64
+        shape: [0]
+        data: []
+      acq_weights_b: !numpy.ndarray
+        dtype: float64
+        shape: [0]
+        data: []
+      acq_weight_type: SSB
+      acq_rotation: 152.25530726480807
+      acq_threshold: -0.0046340029019669784
+      num_points: 1
+    pulse_compensation:
+      name: pulse_compensation
+      max_compensation_amp: .nan
+      time_grid: .nan
+      sampling_rate: .nan
+      min_duration: .nan
+    ports:
+      name: ports
+      microwave: q6:mw
+      flux: q6:fl
+      readout: q6:res
+    clock_freqs:
+      name: clock_freqs
+      f01: 4640682246.318986
+      f12: 0.0
+      readout: 5407486959.086491
+    flux_params:
+      name: flux_params
+      sweet_spot: 0.06465810447836283
+      flux_period: 2.1589615962130972
+      asymmetry: 0.0010699945810099187
+      crosstalk_vector: {}
+    pi_half:
+      name: pi_half
+      amp90: 0.2617467539557894
+    resonator_params:
+      name: resonator_params
+      frequency: 5422588581.129517
+  q7: !FluxTunableTransmonElement
+    name: q7
+    reset:
+      name: reset
+      duration: 0.0002
+    rxy:
+      name: rxy
+      amp180: 0.21001495744240362
+      beta: -8.172122483668772e-10
+      duration: 2e-07
+    measure:
+      name: measure
+      pulse_type: SquarePulse
+      pulse_amp: 0.13
+      pulse_duration: 1e-06
+      acq_label: 0
+      acq_delay: 3.2400000000000004e-07
+      integration_time: 1e-06
+      reset_clock_phase: true
+      acq_weights_a: !numpy.ndarray
+        dtype: float64
+        shape: [0]
+        data: []
+      acq_weights_b: !numpy.ndarray
+        dtype: float64
+        shape: [0]
+        data: []
+      acq_weight_type: SSB
+      acq_rotation: 160.45912739292217
+      acq_threshold: -0.01193645769106754
+      num_points: 1
+    pulse_compensation:
+      name: pulse_compensation
+      max_compensation_amp: .nan
+      time_grid: .nan
+      sampling_rate: .nan
+      min_duration: .nan
+    ports:
+      name: ports
+      microwave: q7:mw
+      flux: q7:fl
+      readout: q7:res
+    clock_freqs:
+      name: clock_freqs
+      f01: 4380707672.4444895
+      f12: 0.0
+      readout: 5543766586.050697
+    flux_params:
+      name: flux_params
+      sweet_spot: 0.0
+      flux_period: .nan
+      asymmetry: .nan
+      crosstalk_vector: {}
+    pi_half:
+      name: pi_half
+      amp90: 0.2617467539557894
+    resonator_params:
+      name: resonator_params
+      frequency: 5552885161.290323
+  q9: !FluxTunableTransmonElement
+    name: q9
+    reset:
+      name: reset
+      duration: 0.0002
+    rxy:
+      name: rxy
+      amp180: 0.19197722566116432
+      beta: -8.172122483668772e-10
+      duration: 2e-07
+    measure:
+      name: measure
+      pulse_type: SquarePulse
+      pulse_amp: 0.13
+      pulse_duration: 1e-06
+      acq_label: 0
+      acq_delay: 3.2400000000000004e-07
+      integration_time: 1e-06
+      reset_clock_phase: true
+      acq_weights_a: !numpy.ndarray
+        dtype: float64
+        shape: [0]
+        data: []
+      acq_weights_b: !numpy.ndarray
+        dtype: float64
+        shape: [0]
+        data: []
+      acq_weight_type: SSB
+      acq_rotation: 15.129609312516704
+      acq_threshold: -0.0005436175624253085
+      num_points: 1
+    pulse_compensation:
+      name: pulse_compensation
+      max_compensation_amp: .nan
+      time_grid: .nan
+      sampling_rate: .nan
+      min_duration: .nan
+    ports:
+      name: ports
+      microwave: q9:mw
+      flux: q9:fl
+      readout: q9:res
+    clock_freqs:
+      name: clock_freqs
+      f01: 4321528585.416241
+      f12: 0.0
+      readout: 5274596935.5690365
+    flux_params:
+      name: flux_params
+      sweet_spot: 0.0
+      flux_period: .nan
+      asymmetry: .nan
+      crosstalk_vector: {}
+    pi_half:
+      name: pi_half
+      amp90: 0.2617467539557894
+    resonator_params:
+      name: resonator_params
+      frequency: 5278366684.171042
+  q10: !FluxTunableTransmonElement
+    name: q10
+    reset:
+      name: reset
+      duration: 0.0002
+    rxy:
+      name: rxy
+      amp180: 0.3320901924976241
+      beta: -8.172122483668772e-10
+      duration: 2e-07
+    measure:
+      name: measure
+      pulse_type: SquarePulse
+      pulse_amp: 0.13
+      pulse_duration: 1e-06
+      acq_label: 0
+      acq_delay: 3.2400000000000004e-07
+      integration_time: 1e-06
+      reset_clock_phase: true
+      acq_weights_a: !numpy.ndarray
+        dtype: float64
+        shape: [0]
+        data: []
+      acq_weights_b: !numpy.ndarray
+        dtype: float64
+        shape: [0]
+        data: []
+      acq_weight_type: SSB
+      acq_rotation: 273.4164119988514
+      acq_threshold: -0.003246050417298883
+      num_points: 1
+    pulse_compensation:
+      name: pulse_compensation
+      max_compensation_amp: .nan
+      time_grid: .nan
+      sampling_rate: .nan
+      min_duration: .nan
+    ports:
+      name: ports
+      microwave: q10:mw
+      flux: q10:fl
+      readout: q10:res
+    clock_freqs:
+      name: clock_freqs
+      f01: 4588718067.819467
+      f12: 0.0
+      readout: 5413460990.084488
+    flux_params:
+      name: flux_params
+      sweet_spot: 0.06429780304088265
+      flux_period: 2.129509150739313
+      asymmetry: 0.3317366546048715
+      crosstalk_vector: {}
+    pi_half:
+      name: pi_half
+      amp90: 0.2617467539557894
+    resonator_params:
+      name: resonator_params
+      frequency: 5422484368.079707
+  c1to2: !FluxTunableTransmonElement
+    name: c1to2
+    reset:
+      name: reset
+      duration: 0.0002
+    rxy:
+      name: rxy
+      amp180: .nan
+      beta: 0.0
+      duration: 2e-08
+    measure:
+      name: measure
+      pulse_type: SquarePulse
+      pulse_amp: 0.25
+      pulse_duration: 3e-07
+      acq_label: 0
+      acq_delay: 0.0
+      integration_time: 1e-06
+      reset_clock_phase: true
+      acq_weights_a: !numpy.ndarray
+        dtype: float64
+        shape: [0]
+        data: []
+      acq_weights_b: !numpy.ndarray
+        dtype: float64
+        shape: [0]
+        data: []
+      acq_weight_type: SSB
+      acq_rotation: 0.0
+      acq_threshold: 0.0
+      num_points: 1
+    pulse_compensation:
+      name: pulse_compensation
+      max_compensation_amp: .nan
+      time_grid: .nan
+      sampling_rate: .nan
+      min_duration: .nan
+    ports:
+      name: ports
+      microwave: c1to2:mw_unused
+      flux: c1to2:fl
+      readout: c1to2:res_unused
+    clock_freqs:
+      name: clock_freqs
+      f01: .nan
+      f12: .nan
+      readout: .nan
+    flux_params:
+      name: flux_params
+      sweet_spot: 0.32699999999999996
+      flux_period: .nan
+      asymmetry: .nan
+      crosstalk_vector: {}
+    pi_half:
+      name: pi_half
+      amp90: .nan
+    resonator_params:
+      name: resonator_params
+      frequency: .nan
+  c1to4: !FluxTunableTransmonElement
+    name: c1to4
+    reset:
+      name: reset
+      duration: 0.0002
+    rxy:
+      name: rxy
+      amp180: .nan
+      beta: 0.0
+      duration: 2e-08
+    measure:
+      name: measure
+      pulse_type: SquarePulse
+      pulse_amp: 0.25
+      pulse_duration: 3e-07
+      acq_label: 0
+      acq_delay: 0.0
+      integration_time: 1e-06
+      reset_clock_phase: true
+      acq_weights_a: !numpy.ndarray
+        dtype: float64
+        shape: [0]
+        data: []
+      acq_weights_b: !numpy.ndarray
+        dtype: float64
+        shape: [0]
+        data: []
+      acq_weight_type: SSB
+      acq_rotation: 0.0
+      acq_threshold: 0.0
+      num_points: 1
+    pulse_compensation:
+      name: pulse_compensation
+      max_compensation_amp: .nan
+      time_grid: .nan
+      sampling_rate: .nan
+      min_duration: .nan
+    ports:
+      name: ports
+      microwave: c1to4:mw_unused
+      flux: c1to4:fl
+      readout: c1to4:res_unused
+    clock_freqs:
+      name: clock_freqs
+      f01: .nan
+      f12: .nan
+      readout: .nan
+    flux_params:
+      name: flux_params
+      sweet_spot: 0.18674999999999997
+      flux_period: .nan
+      asymmetry: .nan
+      crosstalk_vector: {}
+    pi_half:
+      name: pi_half
+      amp90: .nan
+    resonator_params:
+      name: resonator_params
+      frequency: .nan
+  c2to5: !FluxTunableTransmonElement
+    name: c2to5
+    reset:
+      name: reset
+      duration: 0.0002
+    rxy:
+      name: rxy
+      amp180: .nan
+      beta: 0.0
+      duration: 2e-08
+    measure:
+      name: measure
+      pulse_type: SquarePulse
+      pulse_amp: 0.25
+      pulse_duration: 3e-07
+      acq_label: 0
+      acq_delay: 0.0
+      integration_time: 1e-06
+      reset_clock_phase: true
+      acq_weights_a: !numpy.ndarray
+        dtype: float64
+        shape: [0]
+        data: []
+      acq_weights_b: !numpy.ndarray
+        dtype: float64
+        shape: [0]
+        data: []
+      acq_weight_type: SSB
+      acq_rotation: 0.0
+      acq_threshold: 0.0
+      num_points: 1
+    pulse_compensation:
+      name: pulse_compensation
+      max_compensation_amp: .nan
+      time_grid: .nan
+      sampling_rate: .nan
+      min_duration: .nan
+    ports:
+      name: ports
+      microwave: c2to5:mw_unused
+      flux: c2to5:fl
+      readout: c2to5:res_unused
+    clock_freqs:
+      name: clock_freqs
+      f01: .nan
+      f12: .nan
+      readout: .nan
+    flux_params:
+      name: flux_params
+      sweet_spot: -0.17399999999999993
+      flux_period: .nan
+      asymmetry: .nan
+      crosstalk_vector: {}
+    pi_half:
+      name: pi_half
+      amp90: .nan
+    resonator_params:
+      name: resonator_params
+      frequency: .nan
+  c3to4: !FluxTunableTransmonElement
+    name: c3to4
+    reset:
+      name: reset
+      duration: 0.0002
+    rxy:
+      name: rxy
+      amp180: .nan
+      beta: 0.0
+      duration: 2e-08
+    measure:
+      name: measure
+      pulse_type: SquarePulse
+      pulse_amp: 0.25
+      pulse_duration: 3e-07
+      acq_label: 0
+      acq_delay: 0.0
+      integration_time: 1e-06
+      reset_clock_phase: true
+      acq_weights_a: !numpy.ndarray
+        dtype: float64
+        shape: [0]
+        data: []
+      acq_weights_b: !numpy.ndarray
+        dtype: float64
+        shape: [0]
+        data: []
+      acq_weight_type: SSB
+      acq_rotation: 0.0
+      acq_threshold: 0.0
+      num_points: 1
+    pulse_compensation:
+      name: pulse_compensation
+      max_compensation_amp: .nan
+      time_grid: .nan
+      sampling_rate: .nan
+      min_duration: .nan
+    ports:
+      name: ports
+      microwave: c3to4:mw_unused
+      flux: c3to4:fl
+      readout: c3to4:res_unused
+    clock_freqs:
+      name: clock_freqs
+      f01: .nan
+      f12: .nan
+      readout: .nan
+    flux_params:
+      name: flux_params
+      sweet_spot: -0.2393812500000001
+      flux_period: .nan
+      asymmetry: .nan
+      crosstalk_vector: {}
+    pi_half:
+      name: pi_half
+      amp90: .nan
+    resonator_params:
+      name: resonator_params
+      frequency: .nan
+  c3to8: !FluxTunableTransmonElement
+    name: c3to8
+    reset:
+      name: reset
+      duration: 0.0002
+    rxy:
+      name: rxy
+      amp180: .nan
+      beta: 0.0
+      duration: 2e-08
+    measure:
+      name: measure
+      pulse_type: SquarePulse
+      pulse_amp: 0.25
+      pulse_duration: 3e-07
+      acq_label: 0
+      acq_delay: 0.0
+      integration_time: 1e-06
+      reset_clock_phase: true
+      acq_weights_a: !numpy.ndarray
+        dtype: float64
+        shape: [0]
+        data: []
+      acq_weights_b: !numpy.ndarray
+        dtype: float64
+        shape: [0]
+        data: []
+      acq_weight_type: SSB
+      acq_rotation: 0.0
+      acq_threshold: 0.0
+      num_points: 1
+    pulse_compensation:
+      name: pulse_compensation
+      max_compensation_amp: .nan
+      time_grid: .nan
+      sampling_rate: .nan
+      min_duration: .nan
+    ports:
+      name: ports
+      microwave: c3to8:mw_unused
+      flux: c3to8:fl
+      readout: c3to8:res_unused
+    clock_freqs:
+      name: clock_freqs
+      f01: .nan
+      f12: .nan
+      readout: .nan
+    flux_params:
+      name: flux_params
+      sweet_spot: -0.11024999999999996
+      flux_period: .nan
+      asymmetry: .nan
+      crosstalk_vector: {}
+    pi_half:
+      name: pi_half
+      amp90: .nan
+    resonator_params:
+      name: resonator_params
+      frequency: .nan
+  c4to5: !FluxTunableTransmonElement
+    name: c4to5
+    reset:
+      name: reset
+      duration: 0.0002
+    rxy:
+      name: rxy
+      amp180: .nan
+      beta: 0.0
+      duration: 2e-08
+    measure:
+      name: measure
+      pulse_type: SquarePulse
+      pulse_amp: 0.25
+      pulse_duration: 3e-07
+      acq_label: 0
+      acq_delay: 0.0
+      integration_time: 1e-06
+      reset_clock_phase: true
+      acq_weights_a: !numpy.ndarray
+        dtype: float64
+        shape: [0]
+        data: []
+      acq_weights_b: !numpy.ndarray
+        dtype: float64
+        shape: [0]
+        data: []
+      acq_weight_type: SSB
+      acq_rotation: 0.0
+      acq_threshold: 0.0
+      num_points: 1
+    pulse_compensation:
+      name: pulse_compensation
+      max_compensation_amp: .nan
+      time_grid: .nan
+      sampling_rate: .nan
+      min_duration: .nan
+    ports:
+      name: ports
+      microwave: c4to5:mw_unused
+      flux: c4to5:fl
+      readout: c4to5:res_unused
+    clock_freqs:
+      name: clock_freqs
+      f01: .nan
+      f12: .nan
+      readout: .nan
+    flux_params:
+      name: flux_params
+      sweet_spot: -0.261
+      flux_period: .nan
+      asymmetry: .nan
+      crosstalk_vector: {}
+    pi_half:
+      name: pi_half
+      amp90: .nan
+    resonator_params:
+      name: resonator_params
+      frequency: .nan
+  c4to9: !FluxTunableTransmonElement
+    name: c4to9
+    reset:
+      name: reset
+      duration: 0.0002
+    rxy:
+      name: rxy
+      amp180: .nan
+      beta: 0.0
+      duration: 2e-08
+    measure:
+      name: measure
+      pulse_type: SquarePulse
+      pulse_amp: 0.25
+      pulse_duration: 3e-07
+      acq_label: 0
+      acq_delay: 0.0
+      integration_time: 1e-06
+      reset_clock_phase: true
+      acq_weights_a: !numpy.ndarray
+        dtype: float64
+        shape: [0]
+        data: []
+      acq_weights_b: !numpy.ndarray
+        dtype: float64
+        shape: [0]
+        data: []
+      acq_weight_type: SSB
+      acq_rotation: 0.0
+      acq_threshold: 0.0
+      num_points: 1
+    pulse_compensation:
+      name: pulse_compensation
+      max_compensation_amp: .nan
+      time_grid: .nan
+      sampling_rate: .nan
+      min_duration: .nan
+    ports:
+      name: ports
+      microwave: c4to9:mw_unused
+      flux: c4to9:fl
+      readout: c4to9:res_unused
+    clock_freqs:
+      name: clock_freqs
+      f01: .nan
+      f12: .nan
+      readout: .nan
+    flux_params:
+      name: flux_params
+      sweet_spot: 0.17925000000000002
+      flux_period: .nan
+      asymmetry: .nan
+      crosstalk_vector: {}
+    pi_half:
+      name: pi_half
+      amp90: .nan
+    resonator_params:
+      name: resonator_params
+      frequency: .nan
+  c5to6: !FluxTunableTransmonElement
+    name: c5to6
+    reset:
+      name: reset
+      duration: 0.0002
+    rxy:
+      name: rxy
+      amp180: .nan
+      beta: 0.0
+      duration: 2e-08
+    measure:
+      name: measure
+      pulse_type: SquarePulse
+      pulse_amp: 0.25
+      pulse_duration: 3e-07
+      acq_label: 0
+      acq_delay: 0.0
+      integration_time: 1e-06
+      reset_clock_phase: true
+      acq_weights_a: !numpy.ndarray
+        dtype: float64
+        shape: [0]
+        data: []
+      acq_weights_b: !numpy.ndarray
+        dtype: float64
+        shape: [0]
+        data: []
+      acq_weight_type: SSB
+      acq_rotation: 0.0
+      acq_threshold: 0.0
+      num_points: 1
+    pulse_compensation:
+      name: pulse_compensation
+      max_compensation_amp: .nan
+      time_grid: .nan
+      sampling_rate: .nan
+      min_duration: .nan
+    ports:
+      name: ports
+      microwave: c5to6:mw_unused
+      flux: c5to6:fl
+      readout: c5to6:res_unused
+    clock_freqs:
+      name: clock_freqs
+      f01: .nan
+      f12: .nan
+      readout: .nan
+    flux_params:
+      name: flux_params
+      sweet_spot: 0.3420000000000001
+      flux_period: .nan
+      asymmetry: .nan
+      crosstalk_vector: {}
+    pi_half:
+      name: pi_half
+      amp90: .nan
+    resonator_params:
+      name: resonator_params
+      frequency: .nan
+  c5to10: !FluxTunableTransmonElement
+    name: c5to10
+    reset:
+      name: reset
+      duration: 0.0002
+    rxy:
+      name: rxy
+      amp180: .nan
+      beta: 0.0
+      duration: 2e-08
+    measure:
+      name: measure
+      pulse_type: SquarePulse
+      pulse_amp: 0.25
+      pulse_duration: 3e-07
+      acq_label: 0
+      acq_delay: 0.0
+      integration_time: 1e-06
+      reset_clock_phase: true
+      acq_weights_a: !numpy.ndarray
+        dtype: float64
+        shape: [0]
+        data: []
+      acq_weights_b: !numpy.ndarray
+        dtype: float64
+        shape: [0]
+        data: []
+      acq_weight_type: SSB
+      acq_rotation: 0.0
+      acq_threshold: 0.0
+      num_points: 1
+    pulse_compensation:
+      name: pulse_compensation
+      max_compensation_amp: .nan
+      time_grid: .nan
+      sampling_rate: .nan
+      min_duration: .nan
+    ports:
+      name: ports
+      microwave: c5to10:mw_unused
+      flux: c5to10:fl
+      readout: c5to10:res_unused
+    clock_freqs:
+      name: clock_freqs
+      f01: .nan
+      f12: .nan
+      readout: .nan
+    flux_params:
+      name: flux_params
+      sweet_spot: -0.17100000000000004
+      flux_period: .nan
+      asymmetry: .nan
+      crosstalk_vector: {}
+    pi_half:
+      name: pi_half
+      amp90: .nan
+    resonator_params:
+      name: resonator_params
+      frequency: .nan
+  c6to7: !FluxTunableTransmonElement
+    name: c6to7
+    reset:
+      name: reset
+      duration: 0.0002
+    rxy:
+      name: rxy
+      amp180: .nan
+      beta: 0.0
+      duration: 2e-08
+    measure:
+      name: measure
+      pulse_type: SquarePulse
+      pulse_amp: 0.25
+      pulse_duration: 3e-07
+      acq_label: 0
+      acq_delay: 0.0
+      integration_time: 1e-06
+      reset_clock_phase: true
+      acq_weights_a: !numpy.ndarray
+        dtype: float64
+        shape: [0]
+        data: []
+      acq_weights_b: !numpy.ndarray
+        dtype: float64
+        shape: [0]
+        data: []
+      acq_weight_type: SSB
+      acq_rotation: 0.0
+      acq_threshold: 0.0
+      num_points: 1
+    pulse_compensation:
+      name: pulse_compensation
+      max_compensation_amp: .nan
+      time_grid: .nan
+      sampling_rate: .nan
+      min_duration: .nan
+    ports:
+      name: ports
+      microwave: c6to7:mw_unused
+      flux: c6to7:fl
+      readout: c6to7:res_unused
+    clock_freqs:
+      name: clock_freqs
+      f01: .nan
+      f12: .nan
+      readout: .nan
+    flux_params:
+      name: flux_params
+      sweet_spot: -0.33525
+      flux_period: .nan
+      asymmetry: .nan
+      crosstalk_vector: {}
+    pi_half:
+      name: pi_half
+      amp90: .nan
+    resonator_params:
+      name: resonator_params
+      frequency: .nan
+  c6to11: !FluxTunableTransmonElement
+    name: c6to11
+    reset:
+      name: reset
+      duration: 0.0002
+    rxy:
+      name: rxy
+      amp180: .nan
+      beta: 0.0
+      duration: 2e-08
+    measure:
+      name: measure
+      pulse_type: SquarePulse
+      pulse_amp: 0.25
+      pulse_duration: 3e-07
+      acq_label: 0
+      acq_delay: 0.0
+      integration_time: 1e-06
+      reset_clock_phase: true
+      acq_weights_a: !numpy.ndarray
+        dtype: float64
+        shape: [0]
+        data: []
+      acq_weights_b: !numpy.ndarray
+        dtype: float64
+        shape: [0]
+        data: []
+      acq_weight_type: SSB
+      acq_rotation: 0.0
+      acq_threshold: 0.0
+      num_points: 1
+    pulse_compensation:
+      name: pulse_compensation
+      max_compensation_amp: .nan
+      time_grid: .nan
+      sampling_rate: .nan
+      min_duration: .nan
+    ports:
+      name: ports
+      microwave: c6to11:mw_unused
+      flux: c6to11:fl
+      readout: c6to11:res_unused
+    clock_freqs:
+      name: clock_freqs
+      f01: .nan
+      f12: .nan
+      readout: .nan
+    flux_params:
+      name: flux_params
+      sweet_spot: -0.17325000000000002
+      flux_period: .nan
+      asymmetry: .nan
+      crosstalk_vector: {}
+    pi_half:
+      name: pi_half
+      amp90: .nan
+    resonator_params:
+      name: resonator_params
+      frequency: .nan
+  c7to12: !FluxTunableTransmonElement
+    name: c7to12
+    reset:
+      name: reset
+      duration: 0.0002
+    rxy:
+      name: rxy
+      amp180: .nan
+      beta: 0.0
+      duration: 2e-08
+    measure:
+      name: measure
+      pulse_type: SquarePulse
+      pulse_amp: 0.25
+      pulse_duration: 3e-07
+      acq_label: 0
+      acq_delay: 0.0
+      integration_time: 1e-06
+      reset_clock_phase: true
+      acq_weights_a: !numpy.ndarray
+        dtype: float64
+        shape: [0]
+        data: []
+      acq_weights_b: !numpy.ndarray
+        dtype: float64
+        shape: [0]
+        data: []
+      acq_weight_type: SSB
+      acq_rotation: 0.0
+      acq_threshold: 0.0
+      num_points: 1
+    pulse_compensation:
+      name: pulse_compensation
+      max_compensation_amp: .nan
+      time_grid: .nan
+      sampling_rate: .nan
+      min_duration: .nan
+    ports:
+      name: ports
+      microwave: c7to12:mw_unused
+      flux: c7to12:fl
+      readout: c7to12:res_unused
+    clock_freqs:
+      name: clock_freqs
+      f01: .nan
+      f12: .nan
+      readout: .nan
+    flux_params:
+      name: flux_params
+      sweet_spot: -0.16949999999999998
+      flux_period: .nan
+      asymmetry: .nan
+      crosstalk_vector: {}
+    pi_half:
+      name: pi_half
+      amp90: .nan
+    resonator_params:
+      name: resonator_params
+      frequency: .nan
+  c8to9: !FluxTunableTransmonElement
+    name: c8to9
+    reset:
+      name: reset
+      duration: 0.0002
+    rxy:
+      name: rxy
+      amp180: .nan
+      beta: 0.0
+      duration: 2e-08
+    measure:
+      name: measure
+      pulse_type: SquarePulse
+      pulse_amp: 0.25
+      pulse_duration: 3e-07
+      acq_label: 0
+      acq_delay: 0.0
+      integration_time: 1e-06
+      reset_clock_phase: true
+      acq_weights_a: !numpy.ndarray
+        dtype: float64
+        shape: [0]
+        data: []
+      acq_weights_b: !numpy.ndarray
+        dtype: float64
+        shape: [0]
+        data: []
+      acq_weight_type: SSB
+      acq_rotation: 0.0
+      acq_threshold: 0.0
+      num_points: 1
+    pulse_compensation:
+      name: pulse_compensation
+      max_compensation_amp: .nan
+      time_grid: .nan
+      sampling_rate: .nan
+      min_duration: .nan
+    ports:
+      name: ports
+      microwave: c8to9:mw_unused
+      flux: c8to9:fl
+      readout: c8to9:res_unused
+    clock_freqs:
+      name: clock_freqs
+      f01: .nan
+      f12: .nan
+      readout: .nan
+    flux_params:
+      name: flux_params
+      sweet_spot: 0.08699999999999997
+      flux_period: .nan
+      asymmetry: .nan
+      crosstalk_vector: {}
+    pi_half:
+      name: pi_half
+      amp90: .nan
+    resonator_params:
+      name: resonator_params
+      frequency: .nan
+  c9to10: !FluxTunableTransmonElement
+    name: c9to10
+    reset:
+      name: reset
+      duration: 0.0002
+    rxy:
+      name: rxy
+      amp180: .nan
+      beta: 0.0
+      duration: 2e-08
+    measure:
+      name: measure
+      pulse_type: SquarePulse
+      pulse_amp: 0.25
+      pulse_duration: 3e-07
+      acq_label: 0
+      acq_delay: 0.0
+      integration_time: 1e-06
+      reset_clock_phase: true
+      acq_weights_a: !numpy.ndarray
+        dtype: float64
+        shape: [0]
+        data: []
+      acq_weights_b: !numpy.ndarray
+        dtype: float64
+        shape: [0]
+        data: []
+      acq_weight_type: SSB
+      acq_rotation: 0.0
+      acq_threshold: 0.0
+      num_points: 1
+    pulse_compensation:
+      name: pulse_compensation
+      max_compensation_amp: .nan
+      time_grid: .nan
+      sampling_rate: .nan
+      min_duration: .nan
+    ports:
+      name: ports
+      microwave: c9to10:mw_unused
+      flux: c9to10:fl
+      readout: c9to10:res_unused
+    clock_freqs:
+      name: clock_freqs
+      f01: .nan
+      f12: .nan
+      readout: .nan
+    flux_params:
+      name: flux_params
+      sweet_spot: -0.24011250000000006
+      flux_period: .nan
+      asymmetry: .nan
+      crosstalk_vector: {}
+    pi_half:
+      name: pi_half
+      amp90: .nan
+    resonator_params:
+      name: resonator_params
+      frequency: .nan
+  c9to14: !FluxTunableTransmonElement
+    name: c9to14
+    reset:
+      name: reset
+      duration: 0.0002
+    rxy:
+      name: rxy
+      amp180: .nan
+      beta: 0.0
+      duration: 2e-08
+    measure:
+      name: measure
+      pulse_type: SquarePulse
+      pulse_amp: 0.25
+      pulse_duration: 3e-07
+      acq_label: 0
+      acq_delay: 0.0
+      integration_time: 1e-06
+      reset_clock_phase: true
+      acq_weights_a: !numpy.ndarray
+        dtype: float64
+        shape: [0]
+        data: []
+      acq_weights_b: !numpy.ndarray
+        dtype: float64
+        shape: [0]
+        data: []
+      acq_weight_type: SSB
+      acq_rotation: 0.0
+      acq_threshold: 0.0
+      num_points: 1
+    pulse_compensation:
+      name: pulse_compensation
+      max_compensation_amp: .nan
+      time_grid: .nan
+      sampling_rate: .nan
+      min_duration: .nan
+    ports:
+      name: ports
+      microwave: c9to14:mw_unused
+      flux: c9to14:fl
+      readout: c9to14:res_unused
+    clock_freqs:
+      name: clock_freqs
+      f01: .nan
+      f12: .nan
+      readout: .nan
+    flux_params:
+      name: flux_params
+      sweet_spot: 0.0675
+      flux_period: .nan
+      asymmetry: .nan
+      crosstalk_vector: {}
+    pi_half:
+      name: pi_half
+      amp90: .nan
+    resonator_params:
+      name: resonator_params
+      frequency: .nan
+  c10to11: !FluxTunableTransmonElement
+    name: c10to11
+    reset:
+      name: reset
+      duration: 0.0002
+    rxy:
+      name: rxy
+      amp180: .nan
+      beta: 0.0
+      duration: 2e-08
+    measure:
+      name: measure
+      pulse_type: SquarePulse
+      pulse_amp: 0.25
+      pulse_duration: 3e-07
+      acq_label: 0
+      acq_delay: 0.0
+      integration_time: 1e-06
+      reset_clock_phase: true
+      acq_weights_a: !numpy.ndarray
+        dtype: float64
+        shape: [0]
+        data: []
+      acq_weights_b: !numpy.ndarray
+        dtype: float64
+        shape: [0]
+        data: []
+      acq_weight_type: SSB
+      acq_rotation: 0.0
+      acq_threshold: 0.0
+      num_points: 1
+    pulse_compensation:
+      name: pulse_compensation
+      max_compensation_amp: .nan
+      time_grid: .nan
+      sampling_rate: .nan
+      min_duration: .nan
+    ports:
+      name: ports
+      microwave: c10to11:mw_unused
+      flux: c10to11:fl
+      readout: c10to11:res_unused
+    clock_freqs:
+      name: clock_freqs
+      f01: .nan
+      f12: .nan
+      readout: .nan
+    flux_params:
+      name: flux_params
+      sweet_spot: 0.26925
+      flux_period: .nan
+      asymmetry: .nan
+      crosstalk_vector: {}
+    pi_half:
+      name: pi_half
+      amp90: .nan
+    resonator_params:
+      name: resonator_params
+      frequency: .nan
+  c10to15: !FluxTunableTransmonElement
+    name: c10to15
+    reset:
+      name: reset
+      duration: 0.0002
+    rxy:
+      name: rxy
+      amp180: .nan
+      beta: 0.0
+      duration: 2e-08
+    measure:
+      name: measure
+      pulse_type: SquarePulse
+      pulse_amp: 0.25
+      pulse_duration: 3e-07
+      acq_label: 0
+      acq_delay: 0.0
+      integration_time: 1e-06
+      reset_clock_phase: true
+      acq_weights_a: !numpy.ndarray
+        dtype: float64
+        shape: [0]
+        data: []
+      acq_weights_b: !numpy.ndarray
+        dtype: float64
+        shape: [0]
+        data: []
+      acq_weight_type: SSB
+      acq_rotation: 0.0
+      acq_threshold: 0.0
+      num_points: 1
+    pulse_compensation:
+      name: pulse_compensation
+      max_compensation_amp: .nan
+      time_grid: .nan
+      sampling_rate: .nan
+      min_duration: .nan
+    ports:
+      name: ports
+      microwave: c10to15:mw_unused
+      flux: c10to15:fl
+      readout: c10to15:res_unused
+    clock_freqs:
+      name: clock_freqs
+      f01: .nan
+      f12: .nan
+      readout: .nan
+    flux_params:
+      name: flux_params
+      sweet_spot: -0.1725
+      flux_period: .nan
+      asymmetry: .nan
+      crosstalk_vector: {}
+    pi_half:
+      name: pi_half
+      amp90: .nan
+    resonator_params:
+      name: resonator_params
+      frequency: .nan
+  q2: !FluxTunableTransmonElement
+    name: q2
+    reset:
+      name: reset
+      duration: 0.0002
+    rxy:
+      name: rxy
+      amp180: 0.44224792308485356
+      beta: -9.367180831897661e-11
+      duration: 2e-07
+    measure:
+      name: measure
+      pulse_type: SquarePulse
+      pulse_amp: 0.13
+      pulse_duration: 1e-06
+      acq_label: 0
+      acq_delay: 3.2400000000000004e-07
+      integration_time: 1e-06
+      reset_clock_phase: true
+      acq_weights_a: !numpy.ndarray
+        dtype: float64
+        shape: [0]
+        data: []
+      acq_weights_b: !numpy.ndarray
+        dtype: float64
+        shape: [0]
+        data: []
+      acq_weight_type: SSB
+      acq_rotation: 186.83573849706224
+      acq_threshold: -0.002971879194073203
+      num_points: 1
+    pulse_compensation:
+      name: pulse_compensation
+      max_compensation_amp: .nan
+      time_grid: .nan
+      sampling_rate: .nan
+      min_duration: .nan
+    ports:
+      name: ports
+      microwave: q2:mw
+      flux: q2:fl
+      readout: q2:res
+    clock_freqs:
+      name: clock_freqs
+      f01: 4606512068.177399
+      f12: 0.0
+      readout: 5099991362.295045
+    flux_params:
+      name: flux_params
+      sweet_spot: -0.008477205303094246
+      flux_period: 1.9269384809325825
+      asymmetry: 0.0010000361303812567
+      crosstalk_vector: {}
+    pi_half:
+      name: pi_half
+      amp90: 0.2617467539557894
+    resonator_params:
+      name: resonator_params
+      frequency: 5116718727.298512
+  q4: !FluxTunableTransmonElement
+    name: q4
+    reset:
+      name: reset
+      duration: 0.0002
+    rxy:
+      name: rxy
+      amp180: 0.8076814311131236
+      beta: 1.963931079789175e-09
+      duration: 2e-07
+    measure:
+      name: measure
+      pulse_type: SquarePulse
+      pulse_amp: 0.13
+      pulse_duration: 1e-06
+      acq_label: 0
+      acq_delay: 3.2400000000000004e-07
+      integration_time: 1e-06
+      reset_clock_phase: true
+      acq_weights_a: !numpy.ndarray
+        dtype: float64
+        shape: [0]
+        data: []
+      acq_weights_b: !numpy.ndarray
+        dtype: float64
+        shape: [0]
+        data: []
+      acq_weight_type: SSB
+      acq_rotation: 325.5936984808579
+      acq_threshold: -0.0030825482902977026
+      num_points: 1
+    pulse_compensation:
+      name: pulse_compensation
+      max_compensation_amp: .nan
+      time_grid: .nan
+      sampling_rate: .nan
+      min_duration: .nan
+    ports:
+      name: ports
+      microwave: q4:mw
+      flux: q4:fl
+      readout: q4:res
+    clock_freqs:
+      name: clock_freqs
+      f01: 4572379004.312054
+      f12: 0.0
+      readout: 5111084932.362745
+    flux_params:
+      name: flux_params
+      sweet_spot: 0.051007231606142976
+      flux_period: 1.8816548385526524
+      asymmetry: 0.0010000041342432672
+      crosstalk_vector: {}
+    pi_half:
+      name: pi_half
+      amp90: 0.2617467539557894
+    resonator_params:
+      name: resonator_params
+      frequency: 5111084932.362745
+edges: {}
+cfg_sched_repetitions: 1024
+keep_original_schedule: true
+hardware_config: !QbloxHardwareCompilationConfig
+  hardware_description:
+    cluster:
+      instrument_type: Cluster
+      ref: internal
+      sequence_to_file: false
+      modules:
+        2:
+          sequence_to_file: false
+          sequencer_isa_version:
+          - 2
+          - 1
+          instrument_type: QRC
+          complex_output_0:
+          complex_output_1:
+          complex_output_2:
+          complex_output_3:
+          complex_output_4:
+          complex_output_5:
+          complex_input_0:
+          complex_input_1:
+          digital_output_0:
+        5:
+          sequence_to_file: false
+          sequencer_isa_version:
+          - 2
+          - 1
+          instrument_type: QRC
+          complex_output_0:
+          complex_output_1:
+          complex_output_2:
+          complex_output_3:
+          complex_output_4:
+          complex_output_5:
+          complex_input_0:
+          complex_input_1:
+          digital_output_0:
+        8:
+          sequence_to_file: false
+          sequencer_isa_version:
+          - 2
+          - 1
+          instrument_type: QCM
+          complex_output_0:
+          complex_output_1:
+          real_output_0:
+          real_output_1:
+          real_output_2:
+          real_output_3:
+          digital_output_0:
+          digital_output_1:
+          digital_output_2:
+          digital_output_3:
+        10:
+          sequence_to_file: false
+          sequencer_isa_version:
+          - 2
+          - 1
+          instrument_type: QCM
+          complex_output_0:
+          complex_output_1:
+          real_output_0:
+          real_output_1:
+          real_output_2:
+          real_output_3:
+          digital_output_0:
+          digital_output_1:
+          digital_output_2:
+          digital_output_3:
+        12:
+          sequence_to_file: false
+          sequencer_isa_version:
+          - 2
+          - 1
+          instrument_type: QCM
+          complex_output_0:
+          complex_output_1:
+          real_output_0:
+          real_output_1:
+          real_output_2:
+          real_output_3:
+          digital_output_0:
+          digital_output_1:
+          digital_output_2:
+          digital_output_3:
+        14:
+          sequence_to_file: false
+          sequencer_isa_version:
+          - 2
+          - 1
+          instrument_type: QCM
+          complex_output_0:
+          complex_output_1:
+          real_output_0:
+          real_output_1:
+          real_output_2:
+          real_output_3:
+          digital_output_0:
+          digital_output_1:
+          digital_output_2:
+          digital_output_3:
+        16:
+          sequence_to_file: false
+          sequencer_isa_version:
+          - 2
+          - 1
+          instrument_type: QCM
+          complex_output_0:
+          complex_output_1:
+          real_output_0:
+          real_output_1:
+          real_output_2:
+          real_output_3:
+          digital_output_0:
+          digital_output_1:
+          digital_output_2:
+          digital_output_3:
+        18:
+          sequence_to_file: false
+          sequencer_isa_version:
+          - 2
+          - 1
+          instrument_type: QCM
+          complex_output_0:
+          complex_output_1:
+          real_output_0:
+          real_output_1:
+          real_output_2:
+          real_output_3:
+          digital_output_0:
+          digital_output_1:
+          digital_output_2:
+          digital_output_3:
+      ip: 192.168.0.80
+      sync_on_external_trigger:
+      port:
+      module_base_port:
+  hardware_options:
+    crosstalk:
+    latency_corrections:
+    distortion_corrections:
+    modulation_frequencies:
+      q10:mw-q10.01:
+        interm_freq:
+        lo_freq: 4700000000.0
+      q10:res-q10.ro:
+        interm_freq:
+        lo_freq: 5400000000.0
+      q1:mw-q1.01:
+        interm_freq:
+        lo_freq: 4400000000.0
+      q1:res-q1.ro:
+        interm_freq:
+        lo_freq: 5400000000.0
+      q2:mw-q2.01:
+        interm_freq:
+        lo_freq: 4700000000.0
+      q2:res-q2.ro:
+        interm_freq:
+        lo_freq: 5400000000.0
+      q3:mw-q3.01:
+        interm_freq:
+        lo_freq: 4400000000.0
+      q3:res-q3.ro:
+        interm_freq:
+        lo_freq: 5400000000.0
+      q4:mw-q4.01:
+        interm_freq:
+        lo_freq: 4700000000.0
+      q4:res-q4.ro:
+        interm_freq:
+        lo_freq: 5400000000.0
+      q5:mw-q5.01:
+        interm_freq:
+        lo_freq: 4400000000.0
+      q5:res-q5.ro:
+        interm_freq:
+        lo_freq: 5400000000.0
+      q6:mw-q6.01:
+        interm_freq:
+        lo_freq: 4700000000.0
+      q6:res-q6.ro:
+        interm_freq:
+        lo_freq: 5400000000.0
+      q7:mw-q7.01:
+        interm_freq:
+        lo_freq: 4400000000.0
+      q7:res-q7.ro:
+        interm_freq:
+        lo_freq: 5400000000.0
+      q9:mw-q9.01:
+        interm_freq:
+        lo_freq: 4400000000.0
+      q9:res-q9.ro:
+        interm_freq:
+        lo_freq: 5400000000.0
+    mixer_corrections:
+    input_gain:
+    output_att:
+      q10:mw-q10.01: 0.0
+      q10:res-q10.ro: 16.0
+      q1:mw-q1.01: 0.0
+      q1:res-q1.ro: 16.0
+      q2:mw-q2.01: 0
+      q2:res-q2.ro: 16.0
+      q3:mw-q3.01: 0.0
+      q3:res-q3.ro: 16.0
+      q4:mw-q4.01: 0
+      q4:res-q4.ro: 16.0
+      q5:mw-q5.01: 0.0
+      q5:res-q5.ro: 16.0
+      q6:mw-q6.01: 0.0
+      q6:res-q6.ro: 16.0
+      q7:mw-q7.01: 0.0
+      q7:res-q7.ro: 16.0
+      q9:mw-q9.01: 0.0
+      q9:res-q9.ro: 16.0
+    input_att:
+      q10:res-q10.ro: 35.0
+      q1:res-q1.ro: 30.0
+      q2:res-q2.ro: 30.0
+      q3:res-q3.ro: 35.0
+      q4:res-q4.ro: 35.0
+      q5:res-q5.ro: 30.0
+      q6:res-q6.ro: 30.0
+      q7:res-q7.ro: 30.0
+      q9:res-q9.ro: 35.0
+    sequencer_options:
+    net_zero_pulse_parameters:
+    digitization_thresholds:
+    source_mode:
+    measure_mode:
+    slew_rate:
+    integration_time:
+    safe_voltage_range:
+  connectivity:
+    graph:
+    - - cluster.module2.complex_output_0
+      - q1:res
+    - - cluster.module2.complex_output_0
+      - q2:res
+    - - cluster.module2.complex_output_0
+      - q5:res
+    - - cluster.module2.complex_output_0
+      - q6:res
+    - - cluster.module2.complex_output_0
+      - q7:res
+    - - q1:res
+      - cluster.module2.complex_input_0
+    - - cluster.module2.complex_input_0
+      - q2:res
+    - - cluster.module2.complex_input_0
+      - q5:res
+    - - cluster.module2.complex_input_0
+      - q6:res
+    - - cluster.module2.complex_input_0
+      - q7:res
+    - - cluster.module5.complex_output_0
+      - q3:res
+    - - cluster.module5.complex_output_0
+      - q4:res
+    - - cluster.module5.complex_output_0
+      - q9:res
+    - - cluster.module5.complex_output_0
+      - q10:res
+    - - q3:res
+      - cluster.module5.complex_input_0
+    - - cluster.module5.complex_input_0
+      - q4:res
+    - - cluster.module5.complex_input_0
+      - q9:res
+    - - cluster.module5.complex_input_0
+      - q10:res
+    - - cluster.module5.complex_output_1
+      - q1:mw
+    - - cluster.module5.complex_output_5
+      - q2:mw
+    - - cluster.module5.complex_output_4
+      - q3:mw
+    - - cluster.module2.complex_output_1
+      - q4:mw
+    - - cluster.module5.complex_output_2
+      - q5:mw
+    - - cluster.module5.complex_output_3
+      - q6:mw
+    - - cluster.module2.complex_output_5
+      - q7:mw
+    - - cluster.module2.complex_output_4
+      - q9:mw
+    - - cluster.module2.complex_output_3
+      - q10:mw
+    - - cluster.module8.real_output_0
+      - q2:fl
+    - - cluster.module10.real_output_2
+      - q4:fl
+    - - cluster.module8.real_output_1
+      - q6:fl
+    - - cluster.module8.real_output_2
+      - q10:fl
+    - - cluster.module12.real_output_0
+      - c1to2:fl
+    - - cluster.module14.real_output_2
+      - c1to4:fl
+    - - cluster.module14.real_output_0
+      - c2to5:fl
+    - - cluster.module8.real_output_3
+      - c3to4:fl
+    - - cluster.module12.real_output_1
+      - c3to8:fl
+    - - cluster.module16.real_output_1
+      - c4to5:fl
+    - - cluster.module16.real_output_3
+      - c4to9:fl
+    - - cluster.module18.real_output_1
+      - c5to6:fl
+    - - cluster.module10.real_output_3
+      - c5to10:fl
+    - - cluster.module12.real_output_3
+      - c6to7:fl
+    - - cluster.module10.real_output_1
+      - c6to11:fl
+    - - cluster.module12.real_output_2
+      - c7to12:fl
+    - - cluster.module14.real_output_1
+      - c8to9:fl
+    - - cluster.module18.real_output_2
+      - c9to10:fl
+    - - cluster.module14.real_output_3
+      - c9to14:fl
+    - - cluster.module16.real_output_2
+      - c10to11:fl
+    - - cluster.module18.real_output_3
+      - c10to15:fl
+  compilation_passes:
+  - name: expand_net_zero_pulses
+    compilation_func: 
+      qblox_scheduler.backends.qblox_backend.expand_net_zero_pulses
+  - name: switch_outputs
+    compilation_func: 
+      qblox_scheduler.backends.qblox.switch_outputs.switch_outputs
+  - name: crosstalk_compensation
+    compilation_func: 
+      qblox_scheduler.backends.qblox.crosstalk_compensation.crosstalk_compensation
+  - name: stack_pulses
+    compilation_func: qblox_scheduler.backends.qblox.stack_pulses.stack_pulses
+  - name: compile_long_pulses_to_awg_offsets
+    compilation_func: 
+      qblox_scheduler.backends.qblox_backend.compile_long_pulses_to_awg_offsets
+  - name: qblox_compile_conditional_playback
+    compilation_func: 
+      qblox_scheduler.backends.qblox_backend.compile_conditional_playback
+  - name: add_portclocks_to_assigns
+    compilation_func: 
+      qblox_scheduler.backends.qblox_backend.add_portclocks_to_assigns
+  - name: qblox_hardware_compile
+    compilation_func: qblox_scheduler.backends.qblox_backend.hardware_compile
+  compiler_options:
+    retime_allowed: false
+  version: '0.1'
+scheduling_strategy: asap

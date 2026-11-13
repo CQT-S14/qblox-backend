@@ -119,7 +119,10 @@ def test_actual_garnet_sources_and_carlo_waveform():
     assert len(config.flux_lines) == 21
     assert config.address == "192.168.0.80"
     # Compile ONLY the pure helper function, not the calibration script or its imports.
-    source = (REAL / "real_time_qubit_cal_mux.py").read_text()
+    reference = Path(__file__).resolve().parents[1] / "EO_tmp_config_sources/carlo_config_files/real_time_qubit_cal_mux.py"
+    if not reference.is_file():
+        pytest.skip("Optional Carlo waveform reference script is not supplied")
+    source = reference.read_text()
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", SyntaxWarning)
         function = next(n for n in ast.parse(source).body if isinstance(n, ast.FunctionDef) and n.name == "drag_waveform")
