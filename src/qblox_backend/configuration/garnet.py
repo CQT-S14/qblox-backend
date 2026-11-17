@@ -141,6 +141,11 @@ def _convert(directory, dut, hardware):
             })
         assign(rs, "inputs", rp, {"attenuation": _number(options["input_att"][readout_key], readout_key)})
         rotation, measurement = element["rxy"], element["measure"]
+        half_rotation = element.get("pi_half", {})
+        half_amplitude = (
+            _number(half_rotation["amp90"], f"{name}.pi_half.amp90")
+            if "amp90" in half_rotation else None
+        )
         if measurement["pulse_type"] != "SquarePulse" or measurement["acq_weight_type"] != "SSB":
             raise ValueError(f"Unsupported measurement waveform or integration weights for {name}")
         if any(measurement[k].get("data") for k in ("acq_weights_a", "acq_weights_b")):
@@ -157,6 +162,7 @@ def _convert(directory, dut, hardware):
             "drive": {"slot": ds, "port": dp,
                 "frequency": _number(element["clock_freqs"]["f01"], f"{name}.f01"),
                 "pi_amplitude": _number(rotation["amp180"], f"{name}.amp180"),
+                "pi_half_amplitude": half_amplitude,
                 "duration": duration, "rel_sigma": 0.125,
                 "drag_beta": _number(rotation["beta"], f"{name}.beta") * 1e9,
                 "waveform": "carlo_drag"},

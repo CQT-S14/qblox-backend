@@ -267,7 +267,12 @@ def _emit_op(w: _Writer, op: TimedOp, ctx: _Context) -> None:
     q = ctx.platform.qubits.get(name)
     if isinstance(op.op, DrivePulse):
         d = q.drive
-        amplitude = d.pi_amplitude * op.op.theta / math.pi
+        if d.pi_half_amplitude is not None and math.isclose(
+            op.op.theta, math.pi / 2, rel_tol=0, abs_tol=1e-10
+        ):
+            amplitude = d.pi_half_amplitude
+        else:
+            amplitude = d.pi_amplitude * op.op.theta / math.pi
         env = (
             amplitude
             * np.exp(1j * op.op.phi)

@@ -60,6 +60,8 @@ class DriveConfig(_Model):
     frequency: float
     pi_amplitude: float
     """Amplitude of a pi rotation."""
+    pi_half_amplitude: float | None = None
+    """Separately calibrated pi/2 amplitude; absent means linear pi scaling."""
     duration: int = Field(default=40, gt=0)
     """Exact waveform length in 1 ns samples, excluding trailing scheduling idle."""
     rel_sigma: float = 0.2
