@@ -18,6 +18,8 @@ from qibo import Circuit, gates
 import qibo
 
 from qblox_backend.calibration import calibrate_readout, paul_readout_session
+from qblox_backend.calibration.acquisition import capture_circuit
+from qblox_backend.calibration.readout import assess_verification, reference_circuit
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -120,9 +122,34 @@ def main():
                 ["git", "-C", str(ROOT), "rev-parse", "HEAD"], text=True
             ).strip(),
             "ssro": ssro,
+            "ssro_recheck": {},
             "trials": [],
         }
         save_record(record, job_id)
+        # A different qubit's program can reconfigure shared QRC paths. Confirm
+        # every saved classifier still works after all three have been visited.
+        for logical, physical in enumerate(PLACEMENT):
+            slurm_guard()
+            ground = capture_circuit(reference_circuit(3, logical),
+                                     f"pair_{physical}_ground_recheck",
+                                     backend=backend, shots=1000,
+                                     logical_qubit=logical)
+            excited = capture_circuit(reference_circuit(3, logical, True),
+                                      f"pair_{physical}_x_recheck",
+                                      backend=backend, shots=1000,
+                                      logical_qubit=logical)
+            check = assess_verification(ground, excited,
+                                        ssro[physical]["calibration"])
+            record["ssro_recheck"][physical] = check
+            save_record(record, job_id)
+            print("QBLOX_PAIR_SSRO_RECHECK=" + json.dumps({
+                "physical_qubit": physical,
+                "ground_zero_fraction": check["ground_reference_zero_fraction"],
+                "x_one_fraction": check["x_reference_one_fraction"],
+                "passed": check["passed"],
+            }), flush=True)
+            if not check["passed"]:
+                raise RuntimeError(f"Readout drifted before CZ screening: {physical}")
         for label, control, target, prepared_control, use_cz, circuit in planned:
             # Recheck ownership before each hardware execution. A direct connection
             # from another machine still requires human coordination.
