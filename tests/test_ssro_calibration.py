@@ -24,6 +24,16 @@ def test_overlapping_references_are_rejected():
         fit_discriminator(rng.normal(size=(1000,2)),rng.normal(size=(1000,2)))
 
 
+def test_rare_excited_outliers_cannot_define_x_reference():
+    rng=np.random.default_rng(21)
+    ground=np.concatenate([rng.normal([0,0],1,size=(4988,2)),
+                           rng.normal([20,0],1,size=(12,2))])
+    x=np.concatenate([rng.normal([0,0],1,size=(4985,2)),
+                      rng.normal([20,0],1,size=(15,2))])
+    with pytest.raises(RuntimeError,match='X reference does not populate'):
+        fit_discriminator(ground,x)
+
+
 def test_independent_verification_reports_preparation_separately():
     ground,x=references();calibration=fit_discriminator(ground,x)
     angle=np.deg2rad(calibration['rotation_degrees']);axis=np.array([np.cos(angle),-np.sin(angle)])

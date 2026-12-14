@@ -62,6 +62,19 @@ def fit_discriminator(ground, x_reference):
     if order[0] == order[1]:
         raise RuntimeError('Could not label distinct reference clouds')
     means, covariance, weights = means[order], covariance[order], weights[order]
+    def excited_fraction(iq):
+        likelihood = np.column_stack([
+            multivariate_normal.logpdf(iq, means[k], covariance[k])
+            for k in range(2)
+        ])
+        return float(np.mean(np.argmax(likelihood, axis=1) == 1))
+    ground_excited = excited_fraction(ground)
+    x_excited = excited_fraction(x_reference)
+    if x_excited < .15 or x_excited - ground_excited < .10:
+        raise RuntimeError(
+            'X reference does not populate the excited I/Q cloud above the relaxed '
+            f'reference: ground={ground_excited:.3f}, X={x_excited:.3f}'
+        )
     delta = means[1]-means[0]
     magnitude = np.linalg.norm(delta)
     if magnitude < 1e-8:
@@ -77,6 +90,8 @@ def fit_discriminator(ground, x_reference):
     return {'rotation_degrees':rotation, 'integrated_threshold':threshold,
             'centers':means.tolist(), 'covariances':covariance.tolist(),
             'separation_sigma':float(separation), 'pooled_cloud_weights':weights.tolist(),
+            'ground_excited_cloud_fraction':ground_excited,
+            'x_excited_cloud_fraction':x_excited,
             'method':'two Gaussian clouds; relaxed reference anchors 0; midpoint boundary',
             'interpretation':'cloud discrimination estimates, not independently measured state-preparation/readout fidelity'}
 
