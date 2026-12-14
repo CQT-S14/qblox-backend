@@ -17,6 +17,7 @@ import qibo
 
 from qblox_backend.calibration.acquisition import CaptureReadout
 from qblox_backend.calibration.readout import reference_circuit
+from qblox_compiler.q1 import _module_settings
 from validate_paul_pairs import ROOT, branch_guard, slurm_guard
 
 
@@ -38,13 +39,26 @@ def serializable(value):
     return str(value)
 
 
-def settings_readback(cluster, compiled):
+def settings_readback(cluster, compiled, config):
     """Read each setting this program applied, while the Cluster is connected."""
     modules = {module.slot_idx: module for module in cluster.modules}
     module_values = {}
     for slot, settings in compiled.modules.items():
         module = modules[slot]
         module_values[str(slot)] = {
+            name: serializable(module.parameters[name].get())
+            for name in settings
+        }
+    # The normal compiler configures only active QRCs. QiboLab's platform
+    # configuration includes inactive QRCs too, so record their post-reset state
+    # without changing it. This can expose a configuration difference.
+    inactive_qrc = {}
+    for slot, model in config.modules.items():
+        if model.kind != "qrc" or slot in compiled.modules:
+            continue
+        settings = _module_settings(config, {slot})[slot]
+        module = modules[slot]
+        inactive_qrc[str(slot)] = {
             name: serializable(module.parameters[name].get())
             for name in settings
         }
@@ -57,7 +71,8 @@ def settings_readback(cluster, compiled):
             "readback": {name: serializable(sequencer.parameters[name].get())
                          for name in seq.settings},
         }
-    return {"modules": module_values, "sequencers": sequencer_values}
+    return {"modules": module_values, "inactive_qrc": inactive_qrc,
+            "sequencers": sequencer_values}
 
 
 class InspectRunner(CaptureReadout):
@@ -65,11 +80,11 @@ class InspectRunner(CaptureReadout):
 
     def configure(self, compiled):
         super().configure(compiled)
-        self.after_configure = settings_readback(self.cluster, compiled)
+        self.after_configure = settings_readback(self.cluster, compiled, self.config)
 
     def _results(self, compiled, minutes):
         result = super()._results(compiled, minutes)
-        self.after_execution = settings_readback(self.cluster, compiled)
+        self.after_execution = settings_readback(self.cluster, compiled, self.config)
         return result
 
 
@@ -102,7 +117,7 @@ class HeldNoXRunner(InspectRunner):
         for seq in compiled.sequencers:
             modules[seq.slot].delete_acquisition_data(seq.index, all=True)
         self._execution_touched = True
-        self.after_configure = settings_readback(self.cluster, compiled)
+        self.after_configure = settings_readback(self.cluster, compiled, self.config)
 
 
 def save_record(record, path):
