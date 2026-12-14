@@ -1,0 +1,217 @@
+"""Reserved, readout-only investigation of Paul q3/q4 reference instability.
+
+The default offline mode compiles and dummy-assembles every reference. Hardware
+mode runs separate acquisitions through the normal resetting runner and records
+raw I/Q plus instrument setting readbacks. It never runs a CZ pulse, changes the
+source calibration, or marks readout verified for notebook execution.
+"""
+
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import time
+
+import numpy as np
+import qibo
+
+from qblox_backend.calibration.acquisition import CaptureReadout
+from qblox_backend.calibration.readout import reference_circuit
+from validate_paul_pairs import ROOT, branch_guard, slurm_guard
+
+
+PATTERNS = {"no_x": (False, False, False, False),
+            "alternating": (False, True, False, True)}
+
+
+def serializable(value):
+    if isinstance(value, np.ndarray):
+        return value.tolist()
+    if isinstance(value, np.generic):
+        return value.item()
+    if isinstance(value, (str, int, float, bool)) or value is None:
+        return value
+    if isinstance(value, (list, tuple)):
+        return [serializable(item) for item in value]
+    if isinstance(value, dict):
+        return {str(key): serializable(item) for key, item in value.items()}
+    return str(value)
+
+
+def settings_readback(cluster, compiled):
+    """Read each setting this program applied, while the Cluster is connected."""
+    modules = {module.slot_idx: module for module in cluster.modules}
+    module_values = {}
+    for slot, settings in compiled.modules.items():
+        module = modules[slot]
+        module_values[str(slot)] = {
+            name: serializable(module.parameters[name].get())
+            for name in settings
+        }
+    sequencer_values = {}
+    for seq in compiled.sequencers:
+        sequencer = modules[seq.slot].sequencers[seq.index]
+        key = f"{seq.resource[0]}:{seq.resource[1]}:{seq.resource[2]}"
+        sequencer_values[key] = {
+            "slot": seq.slot, "index": seq.index, "connection": seq.connection,
+            "readback": {name: serializable(sequencer.parameters[name].get())
+                         for name in seq.settings},
+        }
+    return {"modules": module_values, "sequencers": sequencer_values}
+
+
+class InspectRunner(CaptureReadout):
+    """The normal reset/configure/execute path with read-only setting snapshots."""
+
+    def configure(self, compiled):
+        super().configure(compiled)
+        self.after_configure = settings_readback(self.cluster, compiled)
+
+    def _results(self, compiled, minutes):
+        result = super()._results(compiled, minutes)
+        self.after_execution = settings_readback(self.cluster, compiled)
+        return result
+
+
+class HeldNoXRunner(InspectRunner):
+    """Repeat one identical no-X program without a second Cluster reset/upload.
+
+    The externally owned connection is closed by the caller after all batches.
+    Before each restart, clear acquisition *data* so old bins cannot masquerade
+    as fresh measurements. This is diagnostic-only and never used by notebooks.
+    """
+
+    def __init__(self, config, cluster):
+        super().__init__(config, cluster)
+        self._program_identity = None
+
+    def configure(self, compiled):
+        identity = json.dumps({
+            "shots": compiled.nshots,
+            "sequencers": [(s.slot, s.index, s.connection, s.sequence, s.settings)
+                           for s in compiled.sequencers],
+            "modules": compiled.modules,
+        }, sort_keys=True, default=serializable)
+        if self._program_identity is None:
+            super().configure(compiled)
+            self._program_identity = identity
+            return
+        if identity != self._program_identity:
+            raise RuntimeError("Held mode requires the exact same no-X program each time")
+        modules = {module.slot_idx: module for module in self.cluster.modules}
+        for seq in compiled.sequencers:
+            modules[seq.slot].delete_acquisition_data(seq.index, all=True)
+        self._execution_touched = True
+        self.after_configure = settings_readback(self.cluster, compiled)
+
+
+def save_record(record, path):
+    temporary = path.with_suffix(path.suffix + ".tmp")
+    temporary.write_text(json.dumps(record, indent=2, default=serializable,
+                                    allow_nan=False) + "\n")
+    temporary.replace(path)
+
+
+def one_acquisition(backend, physical, excited, shots, index, runner=None):
+    circuit = reference_circuit(1, 0, excited)
+    runner = runner or InspectRunner(backend.configuration)
+    backend._runner = runner
+    backend._ssro_capture = True
+    try:
+        result = backend.execute_circuit(circuit, nshots=shots)
+    finally:
+        backend._ssro_capture = False
+    compiled = result.prepared.compiled
+    bins = runner.raw_bins["e0"]["bins"]
+    iq = np.column_stack((bins["integration"]["path0"], bins["integration"]["path1"]))
+    if iq.shape != (shots, 2) or not np.isfinite(iq).all():
+        raise RuntimeError(f"Invalid I/Q in acquisition {index}")
+    programs = []
+    for seq in compiled.sequencers:
+        programs.append({
+            "resource": seq.resource, "slot": seq.slot, "index": seq.index,
+            "connection": seq.connection, "settings_requested": seq.settings,
+            "q1asm": seq.program,
+            "waveform_sha256": hashlib.sha256(
+                json.dumps(seq.waveforms, sort_keys=True).encode()
+            ).hexdigest(),
+        })
+    return {
+        "index": index, "physical_qubit": physical, "x_requested": excited,
+        "shots": shots, "qasm3": result.prepared.qasm3,
+        "compiled_module_settings": compiled.modules,
+        "programs": programs,
+        "settings_after_configure": runner.after_configure,
+        "settings_after_execution": runner.after_execution,
+        "raw_bins": bins,
+        "mean_iq": iq.mean(axis=0).tolist(),
+        "std_iq": iq.std(axis=0, ddof=1).tolist(),
+        "first_half_mean_iq": iq[:shots // 2].mean(axis=0).tolist(),
+        "last_half_mean_iq": iq[shots // 2:].mean(axis=0).tolist(),
+    }
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--qubit", choices=("q3", "q4"), default="q3")
+    parser.add_argument("--pattern", choices=PATTERNS, default="no_x")
+    parser.add_argument("--mode", choices=("reset", "held"), default="reset")
+    parser.add_argument("--shots", type=int, default=1000)
+    parser.add_argument("--run", action="store_true")
+    args = parser.parse_args()
+    if not 100 <= args.shots <= 5000:
+        parser.error("shots must be between 100 and 5000")
+    if args.mode == "held" and args.pattern != "no_x":
+        parser.error("held mode is only valid for repeated identical no-X circuits")
+    branch_guard()
+    job_id, reservation = slurm_guard() if args.run else (None, None)
+    qibo.set_backend(
+        "qblox-backend", configuration_path=ROOT / "configs/qibolab",
+        physical_qubits=(args.qubit,), target="cluster" if args.run else "emulator",
+    )
+    backend = qibo.get_backend()
+    pattern = PATTERNS[args.pattern]
+    for excited in set(pattern):
+        backend.prepare_circuit(reference_circuit(1, 0, excited),
+                                nshots=args.shots, preflight=True)
+    if not args.run:
+        print(f"PAUL_INVESTIGATION_OFFLINE_READY={args.qubit}:{args.pattern}:{args.mode}", flush=True)
+        return
+
+    path = ROOT.parent / "offline_checks" / f"paul_readout_investigation_{job_id}.json"
+    record = {"schema": 1, "purpose": "distinguish readout/configuration drift from X drive failure",
+              "job_id": job_id, "reservation": reservation, "qubit": args.qubit,
+              "pattern": args.pattern, "shots_per_acquisition": args.shots,
+              "runner": args.mode,
+              "acquisitions": []}
+    save_record(record, path)
+    cluster = None
+    try:
+        if args.mode == "held":
+            from qblox_instruments import Cluster
+            cluster = Cluster(backend.configuration.name,
+                              identifier=backend.configuration.address)
+            held_runner = HeldNoXRunner(backend.configuration, cluster)
+        else:
+            held_runner = None
+        for index, excited in enumerate(pattern):
+            slurm_guard()
+            start = time.time()
+            entry = one_acquisition(backend, args.qubit, excited, args.shots, index,
+                                    runner=held_runner)
+            entry["elapsed_seconds"] = time.time() - start
+            record["acquisitions"].append(entry)
+            save_record(record, path)
+            print("PAUL_INVESTIGATION_ACQUISITION=" + json.dumps({
+                "index": index, "qubit": args.qubit, "x_requested": excited,
+                "mean_iq": entry["mean_iq"], "std_iq": entry["std_iq"],
+                "elapsed_seconds": entry["elapsed_seconds"],
+            }, allow_nan=False), flush=True)
+    finally:
+        if cluster is not None:
+            cluster.close()
+    print(f"PAUL_INVESTIGATION_COMPLETE={path}", flush=True)
+
+
+if __name__ == "__main__":
+    main()
