@@ -139,6 +139,35 @@ class HeldNoXRunner(InspectRunner):
         self.after_configure = settings_readback(self.cluster, compiled, self.config)
 
 
+class ReconfigureNoResetRunner(HeldNoXRunner):
+    """Reapply the identical no-X program without a full Cluster reset."""
+
+    def configure(self, compiled):
+        first = self._program_identity is None
+        super().configure(compiled)
+        if first:
+            return
+        cluster = self.cluster
+        cluster.clear_router()
+        modules = {module.slot_idx: module for module in cluster.modules}
+        for slot in sorted(compiled.modules,
+                           key=lambda s: self.config.modules[s].kind != "qcm"):
+            module = modules[slot]
+            module.disconnect_outputs()
+            if module.is_qrc_type:
+                module.disconnect_inputs()
+            for sequencer in module.sequencers:
+                sequencer.sync_en(False)
+            self._apply_settings(module, compiled.modules[slot])
+        for seq in compiled.sequencers:
+            sequencer = modules[seq.slot].sequencers[seq.index]
+            sequencer.connect_sequencer(seq.connection)
+            for name, value in seq.settings.items():
+                sequencer.parameters[name].set(value)
+            sequencer.sequence(seq.sequence)
+        self.after_configure = settings_readback(cluster, compiled, self.config)
+
+
 def save_record(record, path):
     temporary = path.with_suffix(path.suffix + ".tmp")
     temporary.write_text(json.dumps(record, indent=2, default=serializable,
@@ -190,14 +219,15 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--qubit", choices=("q3", "q4"), default="q3")
     parser.add_argument("--pattern", choices=PATTERNS, default="no_x")
-    parser.add_argument("--mode", choices=("reset", "held"), default="reset")
+    parser.add_argument("--mode", choices=("reset", "held", "reconfigure"),
+                        default="reset")
     parser.add_argument("--shots", type=int, default=1000)
     parser.add_argument("--run", action="store_true")
     args = parser.parse_args()
     if not 100 <= args.shots <= 5000:
         parser.error("shots must be between 100 and 5000")
-    if args.mode == "held" and args.pattern != "no_x":
-        parser.error("held mode is only valid for repeated identical no-X circuits")
+    if args.mode != "reset" and args.pattern != "no_x":
+        parser.error("held/reconfigure modes require repeated identical no-X circuits")
     branch_guard()
     job_id, reservation = slurm_guard() if args.run else (None, None)
     qibo.set_backend(
@@ -222,11 +252,13 @@ def main():
     save_record(record, path)
     cluster = None
     try:
-        if args.mode == "held":
+        if args.mode != "reset":
             from qblox_instruments import Cluster
             cluster = Cluster(backend.configuration.name,
                               identifier=backend.configuration.address)
-            held_runner = HeldNoXRunner(backend.configuration, cluster)
+            runner_type = (HeldNoXRunner if args.mode == "held"
+                           else ReconfigureNoResetRunner)
+            held_runner = runner_type(backend.configuration, cluster)
         else:
             held_runner = None
         for index, x_count in enumerate(pattern):
