@@ -17,7 +17,7 @@ import sys
 from qibo import Circuit, gates
 import qibo
 
-from qblox_backend.calibration import calibrate_readout
+from qblox_backend.calibration import calibrate_readout, paul_readout_session
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -107,44 +107,45 @@ def main():
         print(f"QBLOX_PAIR_OFFLINE_READY={len(planned)}", flush=True)
         return
 
-    # Each placed qubit must pass fresh reference acquisition and verification.
-    ssro = calibrate_readout(backend)
-    record = {
-        "schema": 1,
-        "purpose": "CZ conditional-phase screening, not gate fidelity",
-        "job_id": job_id,
-        "reservation": reservation,
-        "placement": PLACEMENT,
-        "source_commit": subprocess.check_output(
-            ["git", "-C", str(ROOT), "rev-parse", "HEAD"], text=True
-        ).strip(),
-        "ssro": ssro,
-        "trials": [],
-    }
-    save_record(record, job_id)
-    for label, control, target, prepared_control, use_cz, circuit in planned:
-        # Recheck ownership before each hardware execution. A direct connection
-        # from another machine still requires human coordination.
-        slurm_guard()
-        result = circuit(nshots=SHOTS)
-        counts = result.register_frequencies()
-        control_counts = dict(counts["control"])
-        target_counts = dict(counts["target"])
-        observed = {
-            "label": label,
-            "control": PLACEMENT[control],
-            "target": PLACEMENT[target],
-            "prepared_control": prepared_control,
-            "cz": use_cz,
-            "shots": result.nshots,
-            "control_counts": control_counts,
-            "target_counts": target_counts,
-            "joint_counts": dict(result.joint_frequencies(registers=("control", "target"))),
-            "target_one_fraction": target_counts.get("1", 0) / result.nshots,
+    with paul_readout_session(backend):
+        # Each placed qubit must pass fresh reference acquisition and verification.
+        ssro = calibrate_readout(backend)
+        record = {
+            "schema": 1,
+            "purpose": "CZ conditional-phase screening, not gate fidelity",
+            "job_id": job_id,
+            "reservation": reservation,
+            "placement": PLACEMENT,
+            "source_commit": subprocess.check_output(
+                ["git", "-C", str(ROOT), "rev-parse", "HEAD"], text=True
+            ).strip(),
+            "ssro": ssro,
+            "trials": [],
         }
-        record["trials"].append(observed)
         save_record(record, job_id)
-        print("QBLOX_PAIR_SCREEN=" + json.dumps(observed, allow_nan=False), flush=True)
+        for label, control, target, prepared_control, use_cz, circuit in planned:
+            # Recheck ownership before each hardware execution. A direct connection
+            # from another machine still requires human coordination.
+            slurm_guard()
+            result = circuit(nshots=SHOTS)
+            counts = result.register_frequencies()
+            control_counts = dict(counts["control"])
+            target_counts = dict(counts["target"])
+            observed = {
+                "label": label,
+                "control": PLACEMENT[control],
+                "target": PLACEMENT[target],
+                "prepared_control": prepared_control,
+                "cz": use_cz,
+                "shots": result.nshots,
+                "control_counts": control_counts,
+                "target_counts": target_counts,
+                "joint_counts": dict(result.joint_frequencies(registers=("control", "target"))),
+                "target_one_fraction": target_counts.get("1", 0) / result.nshots,
+            }
+            record["trials"].append(observed)
+            save_record(record, job_id)
+            print("QBLOX_PAIR_SCREEN=" + json.dumps(observed, allow_nan=False), flush=True)
 
 
 if __name__ == "__main__":
