@@ -234,6 +234,31 @@ class QiboLabIndicesRunner(DynamicNoResetRunner):
         super().configure(compiled)
 
 
+def use_per_shot_sync(compiled):
+    """Move wait_sync into the shot loop, matching QiboLab's Q1ASM structure."""
+    for seq in compiled.sequencers:
+        lines = seq.program.splitlines()
+        outer = [i for i, line in enumerate(lines)
+                 if line.strip().startswith("wait_sync 4")]
+        if len(outer) != 1 or "shot:" not in lines:
+            raise RuntimeError("Unexpected backend Q1ASM; per-shot sync not applied")
+        lines.pop(outer[0])
+        shot = lines.index("shot:")
+        update = next(i for i in range(shot + 1, len(lines))
+                      if lines[i].strip().startswith("upd_param 4"))
+        lines.insert(update + 1, "    wait_sync 4                     # per-shot sync control")
+        seq.program = "\n".join(lines) + "\n"
+    compiled.shot_duration += 4
+
+
+class PerShotSyncRunner(DynamicNoResetRunner):
+    """Keep backend allocation/settings, but synchronize every shot."""
+
+    def configure(self, compiled):
+        use_per_shot_sync(compiled)
+        super().configure(compiled)
+
+
 def save_record(record, path):
     temporary = path.with_suffix(path.suffix + ".tmp")
     temporary.write_text(json.dumps(record, indent=2, default=serializable,
@@ -287,7 +312,7 @@ def main():
     parser.add_argument("--pattern", choices=PATTERNS, default="no_x")
     parser.add_argument("--mode", choices=("reset", "reset_same_connection",
                                            "held", "reconfigure", "dynamic_no_reset",
-                                           "qibolab_indices"),
+                                           "qibolab_indices", "per_shot_sync"),
                         default="reset")
     parser.add_argument("--shots", type=int, default=1000)
     parser.add_argument("--run", action="store_true")
@@ -311,6 +336,10 @@ def main():
             from qblox_backend.pipeline import _preflight
             use_qibolab_indices(prepared.compiled)
             _preflight(backend.configuration, prepared.compiled)
+        elif args.mode == "per_shot_sync":
+            from qblox_backend.pipeline import _preflight
+            use_per_shot_sync(prepared.compiled)
+            _preflight(backend.configuration, prepared.compiled)
     if not args.run:
         print(f"PAUL_INVESTIGATION_OFFLINE_READY={args.qubit}:{args.pattern}:{args.mode}", flush=True)
         return
@@ -332,7 +361,8 @@ def main():
                            "reconfigure": ReconfigureNoResetRunner,
                            "reset_same_connection": InspectRunner,
                            "dynamic_no_reset": DynamicNoResetRunner,
-                           "qibolab_indices": QiboLabIndicesRunner}[args.mode]
+                           "qibolab_indices": QiboLabIndicesRunner,
+                           "per_shot_sync": PerShotSyncRunner}[args.mode]
             held_runner = runner_type(backend.configuration, cluster)
         else:
             held_runner = None
