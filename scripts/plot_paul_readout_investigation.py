@@ -70,6 +70,34 @@ def x_figure(directory, output):
     plt.close(fig)
 
 
+def fix_figure(directory, output):
+    rows = (("q2", 71997, 72019), ("q3", 71994, 72017),
+            ("q4", 71995, 72018))
+    fig, axes = plt.subplots(3, 2, figsize=(11, 11), constrained_layout=True,
+                             sharex="row", sharey="row")
+    for row, (qubit, before, after) in enumerate(rows):
+        for col, (job, title) in enumerate(((before, "Before reconciliation"),
+                                            (after, "Corrected Paul settings"))):
+            ax = axes[row, col]
+            data = load(directory, job)
+            for x_count, color in ((0, "tab:blue"), (1, "tab:orange"), (2, "tab:green")):
+                entries = [a for a in data["acquisitions"] if a["x_count"] == x_count]
+                iq = np.concatenate([points(a) for a in entries])
+                ax.scatter(iq[::12, 0], iq[::12, 1], s=8, alpha=0.18, color=color,
+                           label=f"{x_count} X")
+                ax.scatter(*iq.mean(axis=0), s=100, marker="x", linewidths=2.5,
+                           color=color)
+            ax.set_title(f"{qubit}: {title} (job {job})", fontsize=11)
+            ax.set_xlabel("Integrated I")
+            ax.set_ylabel("Integrated Q")
+            ax.grid(alpha=0.2)
+            ax.legend(fontsize=8)
+    fig.suptitle("Paul calibration: X contrast recovered with corrected drive timing and flux offsets",
+                 fontsize=13)
+    fig.savefig(output, dpi=180)
+    plt.close(fig)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("data_dir", type=Path)
@@ -78,6 +106,7 @@ def main():
     args.output_dir.mkdir(parents=True, exist_ok=True)
     reset_figure(args.data_dir, args.output_dir / "paul_readout_reset_control.png")
     x_figure(args.data_dir, args.output_dir / "paul_readout_x_control.png")
+    fix_figure(args.data_dir, args.output_dir / "paul_readout_fix_controls.png")
 
 
 if __name__ == "__main__":
