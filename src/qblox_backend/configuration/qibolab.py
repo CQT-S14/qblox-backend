@@ -21,7 +21,7 @@ SOURCE_HASHES = {
     "calibration.json": "383b8fbe587365902c1764bd0fc8b01298fb10d4818223e4c7fc5aef8d4ced3c",
 }
 ENABLED_CZ_PAIRS = ("q3-q4", "q4-q9")
-QCM_OFFSET_SCALE = 2.5 / math.sqrt(2)  # QiboLab qblox.config.port.QCM_SWEEP_TO_OFFSET
+QCM_OFFSET_SCALE = 2.5  # Paul's installed QiboLab QCM_NORMALIZED_DC_OFFSET_TO_VOLTS
 FILTER_DELAY_NS = 340  # QiboLab qblox.utils.time_of_flights
 
 
@@ -130,7 +130,9 @@ def load_qibolab(directory: Path) -> PlatformConfig:
                 drive_ports[name] = (int(slot), int(port))
                 lo_key = f"qrc{slot}/out{int(port) - 1}"
                 module["outputs"][int(port)] = {"lo_frequency": configs[lo_key]["frequency"], "attenuation": -configs[lo_key]["power"]}
-                module["delay_compensation_ports"].append(int(port))
+                # Paul's installed QiboLab leaves QRC drive filters bypassed.
+                # Enabling all five delay-compensation stages shifts the drive
+                # pulse relative to readout and spoils the calibrated X gates.
 
     for slot, ports in layout["FLUX_LINES"].items():
         module = modules[int(slot)] = {"kind": "qcm", "outputs": {}, "inputs": {}, "offsets": {},

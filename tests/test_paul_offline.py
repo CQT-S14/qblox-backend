@@ -56,6 +56,26 @@ def test_source_mapping_and_enabled_pairs():
                                  if channel == qubit + "/drive" and e["kind"] == "virtualz")
 
 
+def test_paul_runtime_qrc_drive_timing_and_q4_flux_operating_point():
+    """Match the settings that restored 0/1/2-X contrast on reserved hardware."""
+    platform = load_platform(CONFIG)
+    q4_flux = platform.qubits["q4"].flux
+    assert platform.modules[q4_flux.slot].offsets[q4_flux.port] == pytest.approx(0.15)
+    assert all(not module.delay_compensation_ports
+               for module in platform.modules.values() if module.kind == "qrc")
+    assert platform.modules[q4_flux.slot].output_filters[q4_flux.port]
+    for name in ("q2", "q3", "q4"):
+        backend = QbloxBackend(configuration_path=CONFIG, physical_qubits=(name,))
+        circuit = Circuit(1)
+        circuit.add(gates.X(0))
+        circuit.add(gates.M(0))
+        compiled = backend.prepare_circuit(circuit, nshots=10).compiled
+        assert all(not any(key.endswith("_fir_config") or "_exp" in key and key.endswith("_config")
+                           for key in settings)
+                   for slot, settings in compiled.modules.items()
+                   if platform.modules[slot].kind == "qrc")
+
+
 @pytest.mark.parametrize("filename,label,placement,events", [
     ("Qblox-backend_FastReset.ipynb", "fast_reset_circuit_source", ("q2",), 3),
     ("Qblox-backend_Conditional_Ops.ipynb", "t_gate_circuit_source", ("q3", "q4", "q9"), 3),
