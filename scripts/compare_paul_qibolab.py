@@ -75,7 +75,29 @@ def main():
         print(f"PAUL_QIBOLAB_OFFLINE_READY={args.qubit}:{ground_id}:{flipped_id}", flush=True)
         return
     record = {"job_id": job_id, "platform": "sinq9", "source_hashes": EXPECTED,
-              "qubit": args.qubit, "shots": args.shots, "references": {}}
+              "qubit": args.qubit, "shots": args.shots, "references": {},
+              "configured_batches": []}
+    # Record what QiboLab actually uploads, including its sequencer allocation.
+    # This wrapper delegates to the unmodified QiboLab implementation.
+    from qibolab._core.instruments.qblox.cluster import Cluster as QiboLabCluster
+    original = QiboLabCluster._configure_sequencers
+
+    def inspect_configure(self, *positional, **keyword):
+        sequencers, configs = original(self, *positional, **keyword)
+        record["configured_batches"].append({
+            "sequencers": {
+                str(slot): {channel: int(index) for channel, index in channels.items()}
+                for slot, channels in sequencers.items()
+            },
+            "settings": {
+                str(slot): {str(index): cfg.model_dump(exclude_none=True)
+                            for index, cfg in slot_configs.items()}
+                for slot, slot_configs in configs.items()
+            },
+        })
+        return sequencers, configs
+
+    QiboLabCluster._configure_sequencers = inspect_configure
     platform.connect()
     try:
         # Both sequences are passed to one QiboLab play, which resets the
@@ -84,6 +106,7 @@ def main():
                                   acquisition_type=AcquisitionType.INTEGRATION)
     finally:
         platform.disconnect()
+        QiboLabCluster._configure_sequencers = original
     for label, pulse_id in (("no_x", ground_id), ("x", flipped_id)):
         iq = np.asarray(result[pulse_id], dtype=float)
         if iq.shape != (args.shots, 2) or not np.isfinite(iq).all():
