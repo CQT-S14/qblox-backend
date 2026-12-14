@@ -1,0 +1,105 @@
+"""Reserved QiboLab no-X/X control using Paul's shared, pinned sinq9 platform.
+
+This comparison uses Paul's existing QiboLab installation only for diagnosis.
+It does not change the backend environment or the platform calibration files.
+"""
+
+import argparse
+import hashlib
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+
+import numpy as np
+from qibolab import AcquisitionType, create_platform
+
+
+ROOT = Path(__file__).resolve().parents[1]
+PLATFORM_DIR = Path("/mnt/scratch/qibolab_platforms_nqch")
+EXPECTED = {
+    "platform.py": "cc61d67225944da343dc8203afa14956ea094e1a381bc3e57f69985e63c7ebdd",
+    "parameters.json": "53de7a0b327a06dd87027be6543f0465f69a74bdf514db923a9f9b8f8c643333",
+    "calibration.json": "383b8fbe587365902c1764bd0fc8b01298fb10d4818223e4c7fc5aef8d4ced3c",
+}
+
+
+def guard(run):
+    branch = subprocess.check_output(
+        ["git", "-C", str(ROOT), "branch", "--show-current"], text=True
+    ).strip()
+    if branch != "eo-2qgates-paul-calibration":
+        raise RuntimeError(f"Wrong branch: {branch}")
+    if Path(os.environ.get("QIBOLAB_PLATFORMS", "")) != PLATFORM_DIR:
+        raise RuntimeError(f"QIBOLAB_PLATFORMS must be {PLATFORM_DIR}")
+    for name, expected in EXPECTED.items():
+        actual = hashlib.sha256((PLATFORM_DIR / "sinq9" / name).read_bytes()).hexdigest()
+        if actual != expected:
+            raise RuntimeError(f"Paul's shared {name} has changed; comparison needs review")
+    if not run:
+        return None
+    job_id = os.environ.get("SLURM_JOB_ID", "")
+    reservation = os.environ.get("PAUL_RESERVATION", "")
+    if not job_id.isdecimal() or not re.fullmatch(r"[A-Za-z0-9_.-]+", reservation):
+        raise RuntimeError("Hardware requires a reserved Slurm job")
+    job = subprocess.check_output(["scontrol", "show", "job", "-o", job_id], text=True)
+    fields = set(job.split())
+    if (f"Reservation={reservation}" not in fields
+            and f"ReservationName={reservation}" not in fields) or "NodeList=nqch-login" not in fields:
+        raise RuntimeError("Job is not reserved on nqch-login")
+    jobs = subprocess.check_output(
+        ["squeue", "-h", "-w", "nqch-login", "-t", "R", "-o", "%i"], text=True
+    ).split()
+    if jobs != [job_id]:
+        raise RuntimeError(f"Unexpected concurrent jobs: {jobs}")
+    return job_id
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--qubit", choices=("q2", "q3", "q4"), default="q3")
+    parser.add_argument("--shots", type=int, default=1000)
+    parser.add_argument("--run", action="store_true")
+    args = parser.parse_args()
+    if args.shots != 1000:
+        parser.error("This control is pinned to 1000 shots per reference")
+    job_id = guard(args.run)
+    platform = create_platform("sinq9")
+    native = platform.natives.single_qubit[args.qubit]
+    ground = native.MZ()
+    flipped = native.RX() | native.MZ()
+    ground_id = ground[-1][1].id
+    flipped_id = flipped[-1][1].id
+    if not args.run:
+        print(f"PAUL_QIBOLAB_OFFLINE_READY={args.qubit}:{ground_id}:{flipped_id}", flush=True)
+        return
+    record = {"job_id": job_id, "platform": "sinq9", "source_hashes": EXPECTED,
+              "qubit": args.qubit, "shots": args.shots, "references": {}}
+    platform.connect()
+    try:
+        # Both sequences are passed to one QiboLab play, which resets the
+        # Cluster once and then configures/executes each reference.
+        result = platform.execute([ground, flipped], nshots=args.shots,
+                                  acquisition_type=AcquisitionType.INTEGRATION)
+    finally:
+        platform.disconnect()
+    for label, pulse_id in (("no_x", ground_id), ("x", flipped_id)):
+        iq = np.asarray(result[pulse_id], dtype=float)
+        if iq.shape != (args.shots, 2) or not np.isfinite(iq).all():
+            raise RuntimeError(f"Invalid {label} IQ shape: {iq.shape}")
+        record["references"][label] = {"pulse_id": str(pulse_id),
+                                       "mean_iq": iq.mean(axis=0).tolist(),
+                                       "std_iq": iq.std(axis=0, ddof=1).tolist(),
+                                       "iq": iq.tolist()}
+        print("PAUL_QIBOLAB_REFERENCE=" + json.dumps({
+            "qubit": args.qubit, "label": label,
+            "mean_iq": record["references"][label]["mean_iq"],
+            "std_iq": record["references"][label]["std_iq"]}), flush=True)
+    path = ROOT.parent / "offline_checks" / f"paul_qibolab_comparison_{job_id}.json"
+    path.write_text(json.dumps(record, indent=2, allow_nan=False) + "\n")
+    print(f"PAUL_QIBOLAB_COMPLETE={path}", flush=True)
+
+
+if __name__ == "__main__":
+    main()
