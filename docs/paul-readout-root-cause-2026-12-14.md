@@ -99,6 +99,9 @@ and when the final circuit uses a different set of sequencers. Then screen the
 q3–q4/q4–q9 CZs before running eligible conditional-operation notebooks.
 The five-qubit repetition code still lacks the required connected CZ graph.
 
+The later CZ timing fix, full pair screen, and eligible notebook replay results
+are in the [CZ and conditional-circuit report](paul-cz-latency-and-conditional-validation-2026-12-14.md).
+
 ## Message for Paul and Carlo
 
 > Hi Paul and Carlo — we traced our failed no-X/X readout check to two
