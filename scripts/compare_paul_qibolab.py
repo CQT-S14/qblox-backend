@@ -59,6 +59,8 @@ def guard(run):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--qubit", choices=("q2", "q3", "q4"), default="q3")
+    parser.add_argument("--pattern", choices=("no_x_x", "no_x_no_x"),
+                        default="no_x_x")
     parser.add_argument("--shots", type=int, default=1000)
     parser.add_argument("--run", action="store_true")
     args = parser.parse_args()
@@ -68,14 +70,15 @@ def main():
     platform = create_platform("sinq9")
     native = platform.natives.single_qubit[args.qubit]
     ground = native.MZ()
-    flipped = native.RX() | native.MZ()
+    flipped = native.RX() | native.MZ() if args.pattern == "no_x_x" else native.MZ()
     ground_id = ground[-1][1].id
     flipped_id = flipped[-1][1].id
     if not args.run:
-        print(f"PAUL_QIBOLAB_OFFLINE_READY={args.qubit}:{ground_id}:{flipped_id}", flush=True)
+        print(f"PAUL_QIBOLAB_OFFLINE_READY={args.qubit}:{args.pattern}:{ground_id}:{flipped_id}", flush=True)
         return
     record = {"job_id": job_id, "platform": "sinq9", "source_hashes": EXPECTED,
-              "qubit": args.qubit, "shots": args.shots, "references": {},
+              "qubit": args.qubit, "pattern": args.pattern, "shots": args.shots,
+              "references": {},
               "configured_batches": []}
     # Record what QiboLab actually uploads, including its sequencer allocation.
     # This wrapper delegates to the unmodified QiboLab implementation.
@@ -108,7 +111,8 @@ def main():
     finally:
         platform.disconnect()
         QiboLabCluster._configure_sequencers = original
-    for label, pulse_id in (("no_x", ground_id), ("x", flipped_id)):
+    second_label = "x" if args.pattern == "no_x_x" else "second_no_x"
+    for label, pulse_id in (("no_x", ground_id), (second_label, flipped_id)):
         iq = np.asarray(result[pulse_id], dtype=float)
         if iq.shape != (args.shots, 2) or not np.isfinite(iq).all():
             raise RuntimeError(f"Invalid {label} IQ shape: {iq.shape}")
