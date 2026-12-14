@@ -4,6 +4,62 @@ Scope: step 7 only, on branch `eo-2qgates-paul-calibration`, using the pinned
 Paul `sinq9` snapshot. Jobs ran on `nqch-login` under reservation
 `elis_qblox_paul_2q` with the dedicated `.venv_2qgates` environment.
 
+## In plain language
+
+Before we can trust a measured 0 or 1, we run the same readout twice: once
+after waiting for the qubit to relax, and once after requesting an X pulse to
+flip it. The two sets of measurement points should form repeatable, distinct
+groups. On q3 they did in one short run, but in later runs the two groups
+overlapped. The entire group also moved between separate acquisitions, even
+when no X pulse was requested. q4 showed the same kind of movement. A fixed
+classification line cannot repair that: it would sometimes give a confident
+answer about the wrong state. We therefore stopped before testing CZ gates.
+
+The strongest *working hypothesis* is an unstable or incomplete match between
+the active hardware state and the configuration applied by our Paul-branch
+runner: readout/LO state, standing flux biases, or another setting that changes
+when a new acquisition is configured. Stale qubit drive/readout calibration is
+also possible. The plots do **not** identify which setting or component is at
+fault, and they do not show that Paul's CZ pulses are bad.
+
+## Plots to attach when asking for help
+
+The figures come from the raw per-shot I/Q bins in the Slurm logs. Each panel
+represents a separate acquisition; "No X" means passive relaxation, not a
+verified ground state. The large X-shaped marker is the mean of *all* shots in
+that acquisition. The scatter plot shows up to 500 individual shots per panel.
+
+![Raw I/Q reference clouds for q3 and q4](figures/paul_readout_iq_clouds.png)
+
+![Cloud centers in acquisition order](figures/paul_readout_acquisition_order.png)
+
+The first q3 row (job `71949`) shows the expected separation. The second q3
+row (job `71951`) shows that the first no-X and X acquisitions overlap, then
+both later acquisitions land at a different location. On q4 (job `71954`),
+one no-X acquisition moves away and the following X acquisition moves back.
+This rules out solving the problem by merely moving the classification line.
+
+### Copyable Slack message for Paul and Carlo
+
+> Hi Paul and Carlo — we tried validating q3–q4–q9 using Paul's `sinq9`
+> configuration from `qiboteam/qibolab_platforms_nqch`, `qblox-demo` commit
+> `5216d5693a7495b53d6b81c32d59921ed9230aa2`, in our isolated
+> `qblox-backend` Paul branch. The circuits compile and pass the Qblox dummy
+> check. On real hardware, we stopped before any CZ pulse because the required
+> single-qubit readout check is not repeatable. We alternated no-X (relaxed)
+> and X-prepared references on q3 and q4. q3 separated cleanly once, but in
+> later runs the no-X and X clouds overlapped and the entire I/Q cloud moved
+> between acquisitions; q4 also showed a no-X cloud jump. Please see the two
+> attached plots. This is not yet evidence about CZ fidelity.
+>
+> Could you help check (1) whether the q3/q4 drive, readout frequencies and
+> flux operating points in that commit still match the current device;
+> (2) whether QiboLab applies any additional QRC/readout settings or preserves
+> state between acquisitions that our backend must reproduce; and (3) whether
+> you have a current minimal q3/q4 no-X versus X run with raw I/Q that we can
+> compare against? We can share the full Slurm logs for jobs `71949`, `71951`,
+> and `71954` if useful.
+
 ## Outcome
 
 The twelve planned q3–q4 and q4–q9 screening circuits compiled and passed the
