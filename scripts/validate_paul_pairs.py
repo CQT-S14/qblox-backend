@@ -173,6 +173,11 @@ def main():
             record["trials"].append(observed)
             save_record(record, job_id)
             print("QBLOX_PAIR_SCREEN=" + json.dumps(observed, allow_nan=False), flush=True)
+            # Screening thresholds only: these are not CZ fidelity estimates.
+            if (prepared_control == 0 and use_cz and observed["target_one_fraction"] > .30
+                    or prepared_control == 1 and not use_cz and observed["target_one_fraction"] > .20
+                    or prepared_control == 1 and use_cz and observed["target_one_fraction"] < .60):
+                raise RuntimeError(f"CZ screening contrast failed for {label}; remaining pulses stopped")
 
 
 if __name__ == "__main__":
