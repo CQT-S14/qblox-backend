@@ -83,7 +83,8 @@ def main():
     original = QiboLabCluster._configure_sequencers
 
     def inspect_configure(self, *positional, **keyword):
-        sequencers, configs = original(self, *positional, **keyword)
+        result = original(self, *positional, **keyword)
+        sequencers, configs = result[:2]
         record["configured_batches"].append({
             "sequencers": {
                 str(slot): {channel: int(index) for channel, index in channels.items()}
@@ -95,7 +96,7 @@ def main():
                 for slot, slot_configs in configs.items()
             },
         })
-        return sequencers, configs
+        return result
 
     QiboLabCluster._configure_sequencers = inspect_configure
     platform.connect()

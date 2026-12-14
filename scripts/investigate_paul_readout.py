@@ -207,6 +207,33 @@ class DynamicNoResetRunner(InspectRunner):
         self.after_configure = settings_readback(cluster, compiled, self.config)
 
 
+# Paul QiboLab's actual assign_sequencers result for the pinned sinq9 platform.
+# This diagnostic tests allocation only; the production compiler is unchanged.
+QIBOLAB_INDICES = {
+    ("readout", "q2"): (2, 4), ("drive", "q2"): (5, 11),
+    ("readout", "q3"): (5, 2), ("drive", "q3"): (5, 10),
+    ("readout", "q4"): (5, 1), ("drive", "q4"): (2, 3),
+}
+
+
+def use_qibolab_indices(compiled):
+    for seq in compiled.sequencers:
+        slot, index = QIBOLAB_INDICES[(seq.resource[0], seq.resource[1])]
+        if seq.slot != slot:
+            raise RuntimeError("QiboLab and backend module slots differ")
+        seq.index = index
+        if seq.resource[0] == "readout":
+            compiled.readout[seq.resource] = (slot, index)
+
+
+class QiboLabIndicesRunner(DynamicNoResetRunner):
+    """Keep backend pulses and settings, but use QiboLab's sequencer numbers."""
+
+    def configure(self, compiled):
+        use_qibolab_indices(compiled)
+        super().configure(compiled)
+
+
 def save_record(record, path):
     temporary = path.with_suffix(path.suffix + ".tmp")
     temporary.write_text(json.dumps(record, indent=2, default=serializable,
@@ -259,7 +286,8 @@ def main():
     parser.add_argument("--qubit", choices=("q2", "q3", "q4"), default="q3")
     parser.add_argument("--pattern", choices=PATTERNS, default="no_x")
     parser.add_argument("--mode", choices=("reset", "reset_same_connection",
-                                           "held", "reconfigure", "dynamic_no_reset"),
+                                           "held", "reconfigure", "dynamic_no_reset",
+                                           "qibolab_indices"),
                         default="reset")
     parser.add_argument("--shots", type=int, default=1000)
     parser.add_argument("--run", action="store_true")
@@ -277,8 +305,12 @@ def main():
     backend = qibo.get_backend()
     pattern = PATTERNS[args.pattern]
     for x_count in set(pattern):
-        backend.prepare_circuit(readout_circuit(x_count),
-                                nshots=args.shots, preflight=True)
+        prepared = backend.prepare_circuit(readout_circuit(x_count),
+                                           nshots=args.shots, preflight=True)
+        if args.mode == "qibolab_indices":
+            from qblox_backend.pipeline import _preflight
+            use_qibolab_indices(prepared.compiled)
+            _preflight(backend.configuration, prepared.compiled)
     if not args.run:
         print(f"PAUL_INVESTIGATION_OFFLINE_READY={args.qubit}:{args.pattern}:{args.mode}", flush=True)
         return
@@ -299,7 +331,8 @@ def main():
             runner_type = {"held": HeldNoXRunner,
                            "reconfigure": ReconfigureNoResetRunner,
                            "reset_same_connection": InspectRunner,
-                           "dynamic_no_reset": DynamicNoResetRunner}[args.mode]
+                           "dynamic_no_reset": DynamicNoResetRunner,
+                           "qibolab_indices": QiboLabIndicesRunner}[args.mode]
             held_runner = runner_type(backend.configuration, cluster)
         else:
             held_runner = None
