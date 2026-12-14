@@ -59,7 +59,8 @@ def guard(run):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--qubit", choices=("q2", "q3", "q4"), default="q3")
-    parser.add_argument("--pattern", choices=("no_x_x", "no_x_no_x"),
+    parser.add_argument("--pattern", choices=("no_x_x", "no_x_no_x",
+                                              "single_x", "single_no_x"),
                         default="no_x_x")
     parser.add_argument("--shots", type=int, default=1000)
     parser.add_argument("--run", action="store_true")
@@ -69,21 +70,33 @@ def main():
     job_id = guard(args.run)
     platform = create_platform("sinq9")
     native = platform.natives.single_qubit[args.qubit]
-    ground = native.MZ()
-    flipped = native.RX() | native.MZ() if args.pattern == "no_x_x" else native.MZ()
-    ground_id = ground[-1][1].id
-    flipped_id = flipped[-1][1].id
+    if args.pattern == "single_x":
+        references = [("x", native.RX() | native.MZ())]
+    elif args.pattern == "single_no_x":
+        references = [("no_x", native.MZ())]
+    else:
+        references = [("no_x", native.MZ()),
+                      ("x" if args.pattern == "no_x_x" else "second_no_x",
+                       native.RX() | native.MZ() if args.pattern == "no_x_x" else native.MZ())]
+    pulse_ids = [(label, sequence[-1][1].id) for label, sequence in references]
     if not args.run:
-        print(f"PAUL_QIBOLAB_OFFLINE_READY={args.qubit}:{args.pattern}:{ground_id}:{flipped_id}", flush=True)
+        print(f"PAUL_QIBOLAB_OFFLINE_READY={args.qubit}:{args.pattern}:{pulse_ids}", flush=True)
         return
     record = {"job_id": job_id, "platform": "sinq9", "source_hashes": EXPECTED,
               "qubit": args.qubit, "pattern": args.pattern, "shots": args.shots,
               "references": {},
-              "configured_batches": []}
+              "configured_batches": [], "module_settings": []}
     # Record what QiboLab actually uploads, including its sequencer allocation.
     # This wrapper delegates to the unmodified QiboLab implementation.
     from qibolab._core.instruments.qblox.cluster import Cluster as QiboLabCluster
     original = QiboLabCluster._configure_sequencers
+    original_modules = QiboLabCluster._configure_modules
+
+    def inspect_modules(self, *positional, **keyword):
+        configs = original_modules(self, *positional, **keyword)
+        record["module_settings"].append({str(slot): cfg.model_dump(exclude_none=True)
+                                          for slot, cfg in configs.items()})
+        return configs
 
     def inspect_configure(self, *positional, **keyword):
         result = original(self, *positional, **keyword)
@@ -102,17 +115,18 @@ def main():
         return result
 
     QiboLabCluster._configure_sequencers = inspect_configure
+    QiboLabCluster._configure_modules = inspect_modules
     platform.connect()
     try:
         # Both sequences are passed to one QiboLab play, which resets the
         # Cluster once and then configures/executes each reference.
-        result = platform.execute([ground, flipped], nshots=args.shots,
+        result = platform.execute([sequence for _, sequence in references], nshots=args.shots,
                                   acquisition_type=AcquisitionType.INTEGRATION)
     finally:
         platform.disconnect()
         QiboLabCluster._configure_sequencers = original
-    second_label = "x" if args.pattern == "no_x_x" else "second_no_x"
-    for label, pulse_id in (("no_x", ground_id), (second_label, flipped_id)):
+        QiboLabCluster._configure_modules = original_modules
+    for label, pulse_id in pulse_ids:
         iq = np.asarray(result[pulse_id], dtype=float)
         if iq.shape != (args.shots, 2) or not np.isfinite(iq).all():
             raise RuntimeError(f"Invalid {label} IQ shape: {iq.shape}")
