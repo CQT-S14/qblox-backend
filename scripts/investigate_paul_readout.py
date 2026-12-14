@@ -9,6 +9,7 @@ source calibration, or marks readout verified for notebook execution.
 import argparse
 import hashlib
 import json
+import math
 from pathlib import Path
 import time
 
@@ -286,6 +287,24 @@ class NoDelayQiboLabIndicesRunner(DynamicNoResetRunner):
         super().configure(compiled)
 
 
+def use_current_qibolab_qcm_offsets(compiled, config):
+    """Correct the legacy 2.5/sqrt(2) scale to installed QiboLab's 2.5."""
+    for slot, settings in compiled.modules.items():
+        if config.modules[slot].kind == "qcm":
+            for name in settings:
+                if name.startswith("out") and name.endswith("_offset"):
+                    settings[name] *= math.sqrt(2)
+
+
+class CurrentQiboLabSettingsRunner(DynamicNoResetRunner):
+    """Test both observed config differences, without changing source files."""
+
+    def configure(self, compiled):
+        remove_qrc_drive_delay_compensation(compiled, self.config)
+        use_current_qibolab_qcm_offsets(compiled, self.config)
+        super().configure(compiled)
+
+
 def save_record(record, path):
     temporary = path.with_suffix(path.suffix + ".tmp")
     temporary.write_text(json.dumps(record, indent=2, default=serializable,
@@ -340,7 +359,8 @@ def main():
     parser.add_argument("--mode", choices=("reset", "reset_same_connection",
                                            "held", "reconfigure", "dynamic_no_reset",
                                            "qibolab_indices", "per_shot_sync",
-                                           "no_drive_delay", "no_delay_qibolab_indices"),
+                                           "no_drive_delay", "no_delay_qibolab_indices",
+                                           "current_qibolab_settings"),
                         default="reset")
     parser.add_argument("--shots", type=int, default=1000)
     parser.add_argument("--run", action="store_true")
@@ -377,6 +397,11 @@ def main():
             remove_qrc_drive_delay_compensation(prepared.compiled, backend.configuration)
             use_qibolab_indices(prepared.compiled)
             _preflight(backend.configuration, prepared.compiled)
+        elif args.mode == "current_qibolab_settings":
+            from qblox_backend.pipeline import _preflight
+            remove_qrc_drive_delay_compensation(prepared.compiled, backend.configuration)
+            use_current_qibolab_qcm_offsets(prepared.compiled, backend.configuration)
+            _preflight(backend.configuration, prepared.compiled)
     if not args.run:
         print(f"PAUL_INVESTIGATION_OFFLINE_READY={args.qubit}:{args.pattern}:{args.mode}", flush=True)
         return
@@ -401,7 +426,8 @@ def main():
                            "qibolab_indices": QiboLabIndicesRunner,
                            "per_shot_sync": PerShotSyncRunner,
                            "no_drive_delay": NoDriveDelayRunner,
-                           "no_delay_qibolab_indices": NoDelayQiboLabIndicesRunner}[args.mode]
+                           "no_delay_qibolab_indices": NoDelayQiboLabIndicesRunner,
+                           "current_qibolab_settings": CurrentQiboLabSettingsRunner}[args.mode]
             held_runner = runner_type(backend.configuration, cluster)
         else:
             held_runner = None
