@@ -43,7 +43,9 @@ def slurm_guard():
     if not job_id.isdecimal() or not re.fullmatch(r"[A-Za-z0-9_.-]+", reservation):
         raise RuntimeError("Hardware mode needs a Slurm job and PAUL_RESERVATION")
     job = subprocess.check_output(["scontrol", "show", "job", "-o", job_id], text=True)
-    if f"ReservationName={reservation}" not in job or "NodeList=nqch-login" not in job:
+    fields = set(job.split())
+    if (f"Reservation={reservation}" not in fields
+            and f"ReservationName={reservation}" not in fields) or "NodeList=nqch-login" not in fields:
         raise RuntimeError("Slurm job is not reserved on nqch-login")
     jobs = subprocess.check_output(
         ["squeue", "-h", "-w", "nqch-login", "-t", "R", "-o", "%i"], text=True
