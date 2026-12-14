@@ -1,4 +1,4 @@
-"""Reserved, readout-only investigation of Paul q3/q4 reference instability.
+"""Reserved, readout-only investigation of Paul q2/q3/q4 reference instability.
 
 The default offline mode compiles and dummy-assembles every reference. Hardware
 mode runs separate acquisitions through the normal resetting runner and records
@@ -256,7 +256,7 @@ def one_acquisition(backend, physical, x_count, shots, index, runner=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--qubit", choices=("q3", "q4"), default="q3")
+    parser.add_argument("--qubit", choices=("q2", "q3", "q4"), default="q3")
     parser.add_argument("--pattern", choices=PATTERNS, default="no_x")
     parser.add_argument("--mode", choices=("reset", "reset_same_connection",
                                            "held", "reconfigure", "dynamic_no_reset"),
