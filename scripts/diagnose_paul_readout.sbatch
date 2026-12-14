@@ -15,4 +15,5 @@ test -n "${PAUL_RESERVATION:-}"
 export PYTHONDONTWRITEBYTECODE=1
 export XDG_CACHE_HOME=/mnt/home/nqch-deploy/test-qblox-backend/offline_checks/cache
 export MPLCONFIGDIR="$XDG_CACHE_HOME/matplotlib"
-exec "$ROOT/.venv_2qgates/bin/python" -u "$ROOT/scripts/diagnose_paul_readout.py" --run --qubit q3
+exec "$ROOT/.venv_2qgates/bin/python" -u "$ROOT/scripts/diagnose_paul_readout.py" \
+    --run --qubit q3 --width "${PAUL_DIAG_WIDTH:-1}" --shots "${PAUL_DIAG_SHOTS:-1000}"
