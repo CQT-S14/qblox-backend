@@ -16,7 +16,7 @@ dependencies = [
   "numpy>=2.0,<3",
   "lark>=1.1",
   "pydantic>=2.4",
-  "PyYAML>=6,<7",
+  "scipy>=1.15,<2",
   "qblox-instruments==1.4.1",
 ]
 

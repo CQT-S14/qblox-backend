@@ -1,12 +1,5 @@
-"""Run repetition_code with Carlo's Garnet configuration.
+"""Repetition circuit retained for when Paul validates a five-qubit CZ chain."""
 
-The physical_qubits tuple is supplied by the user. Check that every required pair
-has a real CZ calibration. Until then, both targets reject the missing gate.
-Change only target to switch execution mode; configuration and placement stay fixed.
-"""
-
-from pathlib import Path
-import qibo
 from qibo import Circuit, gates
 
 def repetition_code():
@@ -37,18 +30,7 @@ def repetition_code():
 
 
 def main():
-    qibo.set_backend(
-        "qblox-backend",
-        configuration_path=Path(__file__).resolve().parents[1]
-        / "configs" / "garnet",
-        physical_qubits=("q1", "q2", "q5", "q6", "q7"),  # User-supplied placement; verify calibrated pairs.
-        target="emulator",  # Use "cluster" to execute on the real instruments.
-    )
-    circuit = repetition_code()
-    result = circuit(nshots=1000)
-    print("\nFinal counts:", result.frequencies())
-    print("\nAll measurement registers:", result.register_frequencies())
-    print("\nJoint counts:", result.joint_frequencies())
+    raise RuntimeError("Paul has not identified a validated four-CZ five-qubit chain")
 
 
 if __name__ == "__main__":

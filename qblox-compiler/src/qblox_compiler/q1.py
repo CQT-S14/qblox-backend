@@ -202,16 +202,13 @@ class _Waveforms:
             raise CodegenError(f"Waveform memory exceeded on {resource}: {samples}.")
 
 
-def drag(duration: int, rel_sigma: float, beta: float, waveform: str = "legacy_drag") -> np.ndarray:
-    """Complex DRAG envelope with unit peak (``beta`` in ns)."""
+def drag(duration: int, rel_sigma: float, beta: float, waveform: str = "qibolab_drag") -> np.ndarray:
+    """QiboLab DRAG envelope, matching scipy.signal.windows.gaussian samples."""
     t = np.arange(duration)
-    mu = duration / 2 if waveform == "carlo_drag" else (duration - 1) / 2
+    mu = (duration - 1) / 2
     sigma = rel_sigma * duration
     g = np.exp(-((t - mu) ** 2) / (2 * sigma**2))
     derivative = beta * (-(t - mu) / sigma**2) * g
-    if waveform == "carlo_drag":
-        g -= (g[0] + g[-1]) / 2
-        derivative -= (derivative[0] + derivative[-1]) / 2
     return g + 1j * derivative
 
 
@@ -267,25 +264,33 @@ def _emit_op(w: _Writer, op: TimedOp, ctx: _Context) -> None:
     q = ctx.platform.qubits.get(name)
     if isinstance(op.op, DrivePulse):
         d = q.drive
-        if d.pi_half_amplitude is not None and math.isclose(
-            op.op.theta, math.pi / 2, rel_tol=0, abs_tol=1e-10
-        ):
+        if math.isclose(op.op.theta, math.pi / 2, rel_tol=0, abs_tol=1e-10):
             amplitude = d.pi_half_amplitude
+            samples = d.pi_half_duration
+            rel_sigma = d.pi_half_rel_sigma
+            beta = d.pi_half_drag_beta
+        elif math.isclose(op.op.theta, math.pi, rel_tol=0, abs_tol=1e-10):
+            amplitude = d.pi_amplitude
+            samples = d.duration
+            rel_sigma = d.rel_sigma
+            beta = d.drag_beta
         else:
-            amplitude = d.pi_amplitude * op.op.theta / math.pi
+            raise CodegenError(f"No calibrated RX pulse for angle {op.op.theta:g} on {name}")
         env = (
             amplitude
             * np.exp(1j * op.op.phi)
-            * drag(d.duration, d.rel_sigma, d.drag_beta, d.waveform)
+            * drag(samples, rel_sigma, beta, d.waveform)
         )
         key = ("drive", round(op.op.theta, 9), round(op.op.phi, 9))
         i, qq = ctx.waveforms.add(key, env.real, env.imag)
         comment = f"Rxy({op.op.theta:.4f}, {op.op.phi:.4f})"
         w.rt("play", i, qq, duration=op.duration, comment=comment)
     elif isinstance(op.op, FluxPulse):
-        values = np.full(op.duration, op.op.amplitude)
+        values = np.zeros(op.duration)
+        values[op.op.leading_idle:op.op.leading_idle + op.op.pulse_duration] = op.op.amplitude
         i, qq = ctx.waveforms.add(
-            ("flux", op.op.amplitude, op.duration), values, 0 * values
+            ("flux", op.op.amplitude, op.duration, op.op.leading_idle, op.op.pulse_duration),
+            values, 0 * values
         )
         w.rt("play", i, qq, duration=op.duration, comment=f"CZ{op.op.pair}")
     elif isinstance(op.op, Readout):
@@ -376,14 +381,27 @@ def _sequencer_settings(r: Resource, ctx: _Context) -> dict[str, Any]:
     platform, sched = ctx.platform, ctx.schedule
     kind, name, _ = r
     q = platform.qubits.get(name)
-    settings: dict[str, Any] = {"sync_en": True}
+    settings: dict[str, Any] = {
+        "sync_en": True,
+        "offset_awg_path0": 0.0,
+        "offset_awg_path1": 0.0,
+        "marker_ovr_en": True,
+        "marker_ovr_value": 15,
+    }
     if kind == "drive":
+        settings["mod_en_awg"] = True
+        settings["mixer_corr_gain_ratio"] = 1.0
+        settings["mixer_corr_phase_offset_degree"] = 0.0
         lo = platform.modules[q.drive.slot].outputs[q.drive.port].lo_frequency
         settings["nco_freq"] = _check_frequency(
             q.drive.frequency - lo, f"drive of {name}"
         )
     elif kind == "readout":
         ro = q.readout
+        settings["mod_en_awg"] = True
+        settings["demod_en_acq"] = True
+        settings["mixer_corr_gain_ratio"] = 1.0
+        settings["mixer_corr_phase_offset_degree"] = 0.0
         lo = platform.modules[ro.slot].outputs[ro.port].lo_frequency
         settings |= {
             "nco_freq": _check_frequency(ro.frequency - lo, f"readout of {name}"),
@@ -436,6 +454,24 @@ def _module_settings(platform: PlatformConfig, slots: set[int]) -> dict[int, dic
         else:
             for port, offset in module.offsets.items():
                 settings[f"out{port - 1}_offset"] = offset
+        for port in module.delay_compensation_ports:
+            prefix = f"out{port - 1}"
+            settings[f"{prefix}_fir_config"] = "delay_comp"
+            for n in range(4):
+                settings[f"{prefix}_exp{n}_config"] = "delay_comp"
+        for port, filters in module.output_filters.items():
+            prefix = f"out{port - 1}"
+            firs = [f for f in filters if f["kind"] == "fir"]
+            exps = [f for f in filters if f["kind"] == "exp"]
+            if len(firs) > 1 or len(exps) > 4 or len(firs) + len(exps) != len(filters):
+                raise CodegenError(f"Unsupported QiboLab filter stack on slot {slot}, port {port}")
+            if firs:
+                settings[f"{prefix}_fir_config"] = "enabled"
+                settings[f"{prefix}_fir_coeffs"] = firs[0]["coefficients"]
+            for n, exp in enumerate(exps):
+                settings[f"{prefix}_exp{n}_config"] = "enabled"
+                settings[f"{prefix}_exp{n}_amplitude"] = exp["amplitude"]
+                settings[f"{prefix}_exp{n}_time_constant"] = exp["tau"]
         out[slot] = settings
     return out
 

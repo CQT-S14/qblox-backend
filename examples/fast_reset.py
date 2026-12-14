@@ -1,9 +1,4 @@
-"""Two-round fast reset on physical q2 after freshly measured SSRO calibration.
-
-Run on a machine with instrument access and exclusive Cluster reservation.
-The YAML supplies pulse/wiring settings. Readout rotation and threshold are
-measured and verified before the reset circuit runs; the YAML is not rewritten.
-"""
+"""Two-round fast reset using Paul's pinned sinq9 calibration and fresh SSRO."""
 
 import json
 from pathlib import Path
@@ -28,9 +23,9 @@ def main():
     qibo.set_backend(
         "qblox-backend",
         configuration_path=Path(__file__).resolve().parents[1]
-        / "configs" / "garnet",
+        / "configs" / "qibolab",
         physical_qubits=("q2",),
-        target="cluster",  # Use "emulator" for schedule simulation without hardware.
+        target="emulator",  # Select "cluster" only with an exclusive reservation.
     )
     backend = qibo.get_backend()
     if backend.target == "cluster":

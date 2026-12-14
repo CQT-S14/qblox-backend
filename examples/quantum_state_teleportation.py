@@ -1,13 +1,9 @@
-"""Run quantum_state_teleportation with Carlo's Garnet configuration.
-
-The physical_qubits tuple is supplied by the user. Check that every required pair
-has a real CZ calibration. Until then, both targets reject the missing gate.
-Change only target to switch execution mode; configuration and placement stay fixed.
-"""
+"""State teleportation on Paul's candidate q3-q4-q9 CZ chain."""
 
 from pathlib import Path
 import qibo
 from qibo import Circuit, gates
+from qblox_backend.calibration import calibrate_readout
 
 def quantum_state_teleportation():
     """Teleport |-> from qubit 0 to qubit 2; the final H makes outcome 1 ideal."""
@@ -33,11 +29,14 @@ def main():
     qibo.set_backend(
         "qblox-backend",
         configuration_path=Path(__file__).resolve().parents[1]
-        / "configs" / "garnet",
-        physical_qubits=("q1", "q2", "q5"),  # User-supplied placement; verify calibrated pairs.
+        / "configs" / "qibolab",
+        physical_qubits=("q3", "q4", "q9"),
         target="emulator",  # Use "cluster" to execute on the real instruments.
     )
     circuit = quantum_state_teleportation()
+    backend = qibo.get_backend()
+    if backend.target == "cluster":
+        calibrate_readout(backend)
     result = circuit(nshots=1000)
     print("\nFinal counts:", result.frequencies())
     print("\nAll measurement registers:", result.register_frequencies())

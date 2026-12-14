@@ -51,6 +51,9 @@ class ModuleConfig(_Model):
     inputs: dict[int, InputConfig] = Field(default_factory=dict)
     offsets: dict[int, float] = Field(default_factory=dict)
     """Static output offsets in V (QCM), by 1-based port, e.g. flux sweet spots."""
+    output_filters: dict[int, list[dict]] = Field(default_factory=dict)
+    """QiboLab FIR/exp predistortion settings on 1-based output ports."""
+    delay_compensation_ports: set[int] = Field(default_factory=set)
 
 
 class DriveConfig(_Model):
@@ -61,15 +64,17 @@ class DriveConfig(_Model):
     pi_amplitude: float
     """Amplitude of a pi rotation."""
     pi_half_amplitude: float | None = None
-    """Separately calibrated pi/2 amplitude; absent means linear pi scaling."""
+    """Separately calibrated pi/2 pulse amplitude."""
+    pi_half_duration: int | None = None
+    pi_half_rel_sigma: float | None = None
+    pi_half_drag_beta: float | None = None
     duration: int = Field(default=40, gt=0)
     """Exact waveform length in 1 ns samples, excluding trailing scheduling idle."""
     rel_sigma: float = 0.2
     """Gaussian sigma relative to the duration."""
     drag_beta: float = 0.0
     """DRAG coefficient, in ns."""
-    waveform: Literal["legacy_drag", "carlo_drag"] = "legacy_drag"
-    """Select the calibrated waveform recipe, not an inferred default."""
+    waveform: Literal["qibolab_drag"] = "qibolab_drag"
 
 class ReadoutConfig(_Model):
     slot: int
@@ -115,32 +120,39 @@ class QubitConfig(_Model):
     flux: FluxConfig | None = None
 
 
+class CZFluxComponent(_Model):
+    flux_line: str
+    amplitude: float
+    leading_idle: int
+    pulse_duration: int
+    trailing_idle: int
+
+    @property
+    def duration(self) -> int:
+        return self.leading_idle + self.pulse_duration + self.trailing_idle
+
+
 class CZConfig(_Model):
     qubits: tuple[str, str]
-    flux_qubit: str | None = None
-    """Qubit whose flux line carries the CZ pulse."""
-    flux_line: str | None = None
-    """Independent flux-line name, e.g. a tunable coupler; alternative to flux_qubit."""
-    amplitude: float
-    duration: int
+    components: tuple[CZFluxComponent, ...]
     phase_corrections: dict[str, float] = Field(default_factory=dict)
     """Single-qubit Z rotations (rad) appended to the CZ, cancelling the dynamical
     phases of the flux pulse."""
 
-    @field_validator("duration")
-    @classmethod
-    def _grid(cls, v):
-        return _on_grid(v)
-
     @model_validator(mode="after")
-    def _source(self):
-        if (self.flux_qubit is None) == (self.flux_line is None):
-            raise ValueError("CZ requires exactly one of flux_qubit or flux_line")
+    def _complete_sequence(self):
+        if len(self.components) != 2:
+            raise ValueError("Paul CZ requires its qubit and coupler flux components")
+        if len({c.flux_line for c in self.components}) != 2:
+            raise ValueError("CZ components must use distinct flux lines")
+        if len({c.duration for c in self.components}) != 1:
+            raise ValueError("CZ flux channels must have the same total duration")
+        _on_grid(self.components[0].duration)
         return self
 
     @property
-    def flux_resource(self) -> str:
-        return self.flux_line if self.flux_line is not None else self.flux_qubit
+    def duration(self) -> int:
+        return self.components[0].duration
 
 
 class TimingConfig(_Model):
@@ -203,14 +215,8 @@ class PlatformConfig(_Model):
             ]
             if unknown:
                 raise ValueError(f"CZ {cz.qubits}: unknown qubits {unknown}.")
-            if cz.flux_line is not None:
-                self.flux_for(cz.flux_line)
-            elif cz.flux_qubit not in cz.qubits:
-                raise ValueError(f"CZ {cz.qubits}: flux qubit must be one of the pair.")
-            elif self.qubits[cz.flux_qubit].flux is None:
-                raise ValueError(
-                    f"CZ {cz.qubits}: qubit {cz.flux_qubit} has no flux line."
-                )
+            for component in cz.components:
+                self.flux_for(component.flux_line)
         return self
 
     def flux_for(self, name: str) -> FluxConfig:

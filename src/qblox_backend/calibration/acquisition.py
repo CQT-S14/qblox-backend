@@ -17,7 +17,7 @@ class CaptureReadout(HardwareRunner):
     def execute(self, compiled, timeout=None, before_start=None):
         def settle(cluster, program):
             # Allow relaxation after configuration/bias restoration, including shot 0.
-            # The compiled shot loop also retains Carlo's 200 us between shots.
+            # The pinned source requests 200 us of relaxation between shots.
             time.sleep(0.05)
             if before_start is not None:
                 before_start(cluster, program)
@@ -48,17 +48,22 @@ def _json_default(value):
     raise TypeError(f"Cannot serialize {type(value).__name__}")
 
 
-def capture_circuit(circuit, name, *, backend, shots=SHOTS):
+def capture_circuit(circuit, name, *, backend, shots=SHOTS, logical_qubit=0):
     # Diagnostic-only runner extension: normal execution plus readout retention.
     # The package's source and existing runner remain unchanged.
     capture = CaptureReadout(backend.configuration)
     backend._runner = capture
-    print(f"\nDiagnostic: {name}; physical {backend.physical_qubits}; {shots} shots; target=cluster", flush=True)
+    physical_qubit = backend.physical_qubits[logical_qubit]
+    print(f"\nDiagnostic: {name}; physical {physical_qubit}; {shots} shots; target=cluster", flush=True)
     print("\nCircuit:\n" + circuit.to_qasm3(), flush=True)
-    result = backend.execute_circuit(circuit, nshots=shots)
+    backend._ssro_capture = True
+    try:
+        result = backend.execute_circuit(circuit, nshots=shots)
+    finally:
+        backend._ssro_capture = False
     print("\nFinal counts:", result.frequencies(), flush=True)
     print("\nMeasurement registers:", result.register_frequencies(), flush=True)
-    ro = backend.configuration.qubits[backend.physical_qubits[0]].readout
+    ro = backend.configuration.qubits[physical_qubit].readout
     for event, record in capture.raw_bins.items():
         integration = record["bins"]["integration"]
         print(f"\n{event} SDK integrated I/Q summary (not divided by integration length):", flush=True)
@@ -66,7 +71,7 @@ def capture_circuit(circuit, name, *, backend, shots=SHOTS):
             values = np.asarray(values, dtype=float)
             print(f"  {path}: mean={values.mean():.9g}, std={values.std():.9g}, min={values.min():.9g}, max={values.max():.9g}", flush=True)
     payload = {
-        "diagnostic": name, "target": "cluster", "physical_qubits": list(backend.physical_qubits),
+        "diagnostic": name, "target": "cluster", "physical_qubit": physical_qubit,
         "shots": result.nshots,
         "counts": dict(result.frequencies()),
         "qasm3": result.prepared.qasm3,

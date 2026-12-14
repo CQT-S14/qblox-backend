@@ -112,6 +112,8 @@ class _Shot:
             u = gates.rxy(op.op.theta, op.op.phi)
             self.state = _apply(self.state, u, [self.index[op.resource[1]]], self.n)
         elif isinstance(op.op, FluxPulse):
+            if not op.op.apply_gate:
+                return
             a, b = op.op.pair
             self.state = _apply(self.state, CZ, [self.index[a], self.index[b]], self.n)
             # uncorrected dynamical phases, also on spectator qubits

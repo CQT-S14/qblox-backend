@@ -1,0 +1,1453 @@
+{
+    "settings": {
+        "nshots": 1024,
+        "relaxation_time": 200000
+    },
+    "configs": {
+        "q2/drive": {
+            "kind": "iq",
+            "frequency": 4610251399.0,
+            "scale_q": 1.0,
+            "phase_q": 0.0
+        },
+        "q2/probe": {
+            "kind": "iq",
+            "frequency": 5105125747.268604,
+            "scale_q": 1.0,
+            "phase_q": 0.0
+        },
+        "q2/acquisition": {
+            "kind": "acquisition",
+            "delay": 324.0,
+            "smearing": 0.0,
+            "threshold": -0.06759721499864015,
+            "iq_angle": 3.103977153997596,
+            "kernel": null,
+            "attenuation": 0.0
+        },
+        "qrc2/out0_in0": {
+            "kind": "oscillator",
+            "frequency": 5400000000.0,
+            "power": 0.0
+        },
+        "qrc5/out0_in0": {
+            "kind": "oscillator",
+            "frequency": 5400000000.0,
+            "power": 0.0
+        },
+        "qrc5/out5": {
+            "kind": "oscillator",
+            "frequency": 4700000000.0,
+            "power": 0.0
+        },
+        "q2/flux": {
+            "kind": "dc",
+            "offset": 0.0,
+            "filters": [
+                {
+                    "kind": "fir",
+                    "coefficients": [
+                        1.0318689736938909,
+                        -0.029960231608185634,
+                        -0.024061301186454713,
+                        -0.023536083497297272,
+                        0.003970060223496718,
+                        0.020328172631952572,
+                        0.003504877410499351,
+                        0.007828719239156748,
+                        0.0056886185776855785,
+                        0.002915645843879052,
+                        -0.00401212071399771,
+                        0.013184142308272443,
+                        0.002438031638821873,
+                        0.0031709876779653845,
+                        0.008907403995024257,
+                        0.0011911530123130565,
+                        0.006992019122438747,
+                        -0.004757337543245812,
+                        -0.0026181552370475544,
+                        -0.023043575589167867
+                    ]
+                },
+                {
+                    "kind": "exp",
+                    "amplitude": -0.06705703559442064,
+                    "tau": 15.0
+                }
+            ]
+        },
+        "q4/flux": {
+            "kind": "dc",
+            "offset": 0.06,
+            "filters": [
+                {
+                    "kind": "fir",
+                    "coefficients": [
+                        1.0323148824131008,
+                        -0.015494666586998617,
+                        -0.015000928835050414,
+                        -0.01288506491061703,
+                        -0.00945971076952685,
+                        -0.011953273442299801,
+                        0.011691250893397726,
+                        -0.02319941498727949,
+                        0.022416211221864026,
+                        0.008101274065548834,
+                        0.028502834978287574,
+                        0.011165137602345153,
+                        -0.00020990933362639326,
+                        0.004400294690253892,
+                        -0.028114130962863564,
+                        -0.015792468327925153,
+                        0.0062830853913717725,
+                        0.02005151231639601,
+                        -0.015178295843073562,
+                        -0.010786569427748558,
+                        -0.000021960586330175506,
+                        -0.007810861232975993,
+                        -0.006764624622744547,
+                        0.0026792440302050705,
+                        0.020332840350425603,
+                        0.014859176144245362,
+                        -0.0002383828619851266,
+                        0.010889177546913199,
+                        -0.002376743896362605,
+                        -0.0055171620493508974,
+                        -0.012427492884688396,
+                        -0.0004552600828809719
+                    ]
+                },
+                {
+                    "kind": "exp",
+                    "amplitude": -0.054202074140662165,
+                    "tau": 29.0
+                }
+            ]
+        },
+        "q6/flux": {
+            "kind": "dc",
+            "offset": 0.053,
+            "filters": [
+                {
+                    "kind": "fir",
+                    "coefficients": [
+                        0.9784281194860613,
+                        0.009886840418255464,
+                        0.006329559426058252,
+                        0.007897093311825483,
+                        -0.016603080429850214,
+                        -0.006200165983541796,
+                        0.005333397824534144,
+                        -0.019570766812229214,
+                        0.006585880222923017,
+                        0.010164983249734746,
+                        0.03809766527434387,
+                        0.003717501754034519,
+                        0.0016481066567854345,
+                        0.011931065149764707,
+                        0.003238353316161878,
+                        -0.01530590672422515,
+                        0.02737781198309155,
+                        -0.011696305134376155,
+                        -0.004848153408950518,
+                        -0.018864810816562237,
+                        -0.03167227132254277,
+                        -0.011788437067107083,
+                        -0.030558057492424465,
+                        0.033995758674788476,
+                        -0.019475678968070596,
+                        0.010828558697819667,
+                        0.024029929286895506,
+                        0.008038923942046328,
+                        -0.007565718917382275,
+                        -0.004716309899402897,
+                        0.011336114301538115
+                    ]
+                },
+                {
+                    "kind": "exp",
+                    "amplitude": -0.06280081515470902,
+                    "tau": 26.0
+                }
+            ]
+        },
+        "q10/flux": {
+            "kind": "dc",
+            "offset": 0.0,
+            "filters": []
+        },
+        "coupler_tc10_11/flux": {
+            "kind": "dc",
+            "offset": 0.15,
+            "filters": []
+        },
+        "coupler_tc10_15/flux": {
+            "kind": "dc",
+            "offset": -0.125,
+            "filters": []
+        },
+        "coupler_tc1_2/flux": {
+            "kind": "dc",
+            "offset": -0.285,
+            "filters": []
+        },
+        "coupler_tc1_4/flux": {
+            "kind": "dc",
+            "offset": -0.075,
+            "filters": []
+        },
+        "coupler_tc2_5/flux": {
+            "kind": "dc",
+            "offset": -0.075,
+            "filters": []
+        },
+        "coupler_tc3_4/flux": {
+            "kind": "dc",
+            "offset": -0.125,
+            "filters": []
+        },
+        "coupler_tc3_8/flux": {
+            "kind": "dc",
+            "offset": -0.15,
+            "filters": []
+        },
+        "coupler_tc4_5/flux": {
+            "kind": "dc",
+            "offset": -0.13,
+            "filters": []
+        },
+        "coupler_tc4_9/flux": {
+            "kind": "dc",
+            "offset": -0.075,
+            "filters": []
+        },
+        "coupler_tc5_10/flux": {
+            "kind": "dc",
+            "offset": 0.1,
+            "filters": []
+        },
+        "coupler_tc5_6/flux": {
+            "kind": "dc",
+            "offset": -0.125,
+            "filters": []
+        },
+        "coupler_tc6_11/flux": {
+            "kind": "dc",
+            "offset": -0.1653061224489796,
+            "filters": []
+        },
+        "coupler_tc6_7/flux": {
+            "kind": "dc",
+            "offset": 0.375,
+            "filters": []
+        },
+        "coupler_tc7_12/flux": {
+            "kind": "dc",
+            "offset": -0.12,
+            "filters": []
+        },
+        "coupler_tc8_9/flux": {
+            "kind": "dc",
+            "offset": -0.12,
+            "filters": []
+        },
+        "coupler_tc9_10/flux": {
+            "kind": "dc",
+            "offset": -0.1,
+            "filters": []
+        },
+        "coupler_tc9_14/flux": {
+            "kind": "dc",
+            "offset": 0.12,
+            "filters": []
+        },
+        "q1/drive": {
+            "kind": "iq",
+            "frequency": 4313862435.0,
+            "scale_q": 1.0,
+            "phase_q": 0.0
+        },
+        "q1/probe": {
+            "kind": "iq",
+            "frequency": 4964710368.996085,
+            "scale_q": 1.0,
+            "phase_q": 0.0
+        },
+        "q1/acquisition": {
+            "kind": "acquisition",
+            "delay": 324.0,
+            "smearing": 0.0,
+            "threshold": -0.01801032411881813,
+            "iq_angle": -1.9700625701106962,
+            "kernel": null,
+            "attenuation": 0.0
+        },
+        "q3/drive": {
+            "kind": "iq",
+            "frequency": 4328702668.0,
+            "scale_q": 1.0,
+            "phase_q": 0.0
+        },
+        "q3/probe": {
+            "kind": "iq",
+            "frequency": 4971113172.541744,
+            "scale_q": 1.0,
+            "phase_q": 0.0
+        },
+        "q3/acquisition": {
+            "kind": "acquisition",
+            "delay": 324.0,
+            "smearing": 0.0,
+            "threshold": -0.017071593843129642,
+            "iq_angle": 0.7629060773034266,
+            "kernel": null,
+            "attenuation": 0.0
+        },
+        "q4/drive": {
+            "kind": "iq",
+            "frequency": 4583262937.0,
+            "scale_q": 1.0,
+            "phase_q": 0.0
+        },
+        "q4/probe": {
+            "kind": "iq",
+            "frequency": 5102974644.403215,
+            "scale_q": 1.0,
+            "phase_q": 0.0
+        },
+        "q4/acquisition": {
+            "kind": "acquisition",
+            "delay": 324.0,
+            "smearing": 0.0,
+            "threshold": -0.02793238882225148,
+            "iq_angle": -0.4754950912879969,
+            "kernel": null,
+            "attenuation": 0.0
+        },
+        "q5/drive": {
+            "kind": "iq",
+            "frequency": 4333352923.0,
+            "scale_q": 1.0,
+            "phase_q": 0.0
+        },
+        "q5/probe": {
+            "kind": "iq",
+            "frequency": 5264450628.736342,
+            "scale_q": 1.0,
+            "phase_q": 0.0
+        },
+        "q5/acquisition": {
+            "kind": "acquisition",
+            "delay": 324.0,
+            "smearing": 0.0,
+            "threshold": 0.037048497861305006,
+            "iq_angle": -1.0375632378688622,
+            "kernel": null,
+            "attenuation": 0.0
+        },
+        "q6/drive": {
+            "kind": "iq",
+            "frequency": 4644732953.0,
+            "scale_q": 1.0,
+            "phase_q": 0.0
+        },
+        "q6/probe": {
+            "kind": "iq",
+            "frequency": 5411809936.09565,
+            "scale_q": 1.0,
+            "phase_q": 0.0
+        },
+        "q6/acquisition": {
+            "kind": "acquisition",
+            "delay": 324.0,
+            "smearing": 0.0,
+            "threshold": -0.07006606131925922,
+            "iq_angle": 0.1851831900059129,
+            "kernel": null,
+            "attenuation": 0.0
+        },
+        "q7/drive": {
+            "kind": "iq",
+            "frequency": 4387704161.0,
+            "scale_q": 1.0,
+            "phase_q": 0.0
+        },
+        "q7/probe": {
+            "kind": "iq",
+            "frequency": 5541710987.425274,
+            "scale_q": 1.0,
+            "phase_q": 0.0
+        },
+        "q7/acquisition": {
+            "kind": "acquisition",
+            "delay": 324.0,
+            "smearing": 0.0,
+            "threshold": -0.1530962665786474,
+            "iq_angle": 1.0583841359999462,
+            "kernel": null,
+            "attenuation": 0.0
+        },
+        "q9/drive": {
+            "kind": "iq",
+            "frequency": 4292509008.0,
+            "scale_q": 1.0,
+            "phase_q": 0.0
+        },
+        "q9/probe": {
+            "kind": "iq",
+            "frequency": 5260533910.533912,
+            "scale_q": 1.0,
+            "phase_q": 0.0
+        },
+        "q9/acquisition": {
+            "kind": "acquisition",
+            "delay": 324.0,
+            "smearing": 0.0,
+            "threshold": -0.002650753859548967,
+            "iq_angle": -1.5529067480171512,
+            "kernel": null,
+            "attenuation": 0.0
+        },
+        "q10/drive": {
+            "kind": "iq",
+            "frequency": 4593025763.0,
+            "scale_q": 1.0,
+            "phase_q": 0.0
+        },
+        "q10/probe": {
+            "kind": "iq",
+            "frequency": 5417400535.971965,
+            "scale_q": 1.0,
+            "phase_q": 0.0
+        },
+        "q10/acquisition": {
+            "kind": "acquisition",
+            "delay": 324.0,
+            "smearing": 0.0,
+            "threshold": -0.01448072785165455,
+            "iq_angle": -0.564662124699124,
+            "kernel": null,
+            "attenuation": 0.0
+        },
+        "qrc5/out1": {
+            "kind": "oscillator",
+            "frequency": 4400000000.0,
+            "power": 0.0
+        },
+        "qrc5/out2": {
+            "kind": "oscillator",
+            "frequency": 4400000000.0,
+            "power": 0.0
+        },
+        "qrc5/out3": {
+            "kind": "oscillator",
+            "frequency": 4700000000.0,
+            "power": 0.0
+        },
+        "qrc5/out4": {
+            "kind": "oscillator",
+            "frequency": 4400000000.0,
+            "power": 0.0
+        },
+        "qrc2/out1": {
+            "kind": "oscillator",
+            "frequency": 4700000000.0,
+            "power": 0.0
+        },
+        "qrc2/out3": {
+            "kind": "oscillator",
+            "frequency": 4700000000.0,
+            "power": 0.0
+        },
+        "qrc2/out4": {
+            "kind": "oscillator",
+            "frequency": 4400000000.0,
+            "power": 0.0
+        },
+        "qrc2/out5": {
+            "kind": "oscillator",
+            "frequency": 4400000000.0,
+            "power": 0.0
+        }
+    },
+    "native_gates": {
+        "single_qubit": {
+            "q2": {
+                "RX": [
+                    [
+                        "q2/drive",
+                        {
+                            "kind": "pulse",
+                            "duration": 50.0,
+                            "amplitude": 0.9048414515079644,
+                            "envelope": {
+                                "kind": "drag",
+                                "rel_sigma": 0.25,
+                                "beta": 0.22252252252250404
+                            },
+                            "relative_phase": 0.0,
+                            "chirp": null
+                        }
+                    ]
+                ],
+                "RX90": [
+                    [
+                        "q2/drive",
+                        {
+                            "kind": "pulse",
+                            "duration": 25.0,
+                            "amplitude": 0.9035147684410938,
+                            "envelope": {
+                                "kind": "drag",
+                                "rel_sigma": 0.25,
+                                "beta": 0.21079739025816976
+                            },
+                            "relative_phase": 0.0,
+                            "chirp": null
+                        }
+                    ]
+                ],
+                "RX12": null,
+                "MZ": [
+                    [
+                        "q2/acquisition",
+                        {
+                            "kind": "readout",
+                            "acquisition": {
+                                "kind": "acquisition",
+                                "duration": 700.0
+                            },
+                            "probe": {
+                                "kind": "pulse",
+                                "duration": 700.0,
+                                "amplitude": 0.09,
+                                "envelope": {
+                                    "kind": "rectangular"
+                                },
+                                "relative_phase": 0.0,
+                                "chirp": null
+                            },
+                            "time_of_flight": 0.0
+                        }
+                    ]
+                ],
+                "CP": null
+            },
+            "q1": {
+                "RX": [
+                    [
+                        "q1/drive",
+                        {
+                            "kind": "pulse",
+                            "duration": 40.0,
+                            "amplitude": 0.8734516638044414,
+                            "envelope": {
+                                "kind": "drag",
+                                "rel_sigma": 0.25,
+                                "beta": -1.3036036036036167
+                            },
+                            "relative_phase": 0.0,
+                            "chirp": null
+                        }
+                    ]
+                ],
+                "RX90": [
+                    [
+                        "q1/drive",
+                        {
+                            "kind": "pulse",
+                            "duration": 20.0,
+                            "amplitude": 0.8716209171382847,
+                            "envelope": {
+                                "kind": "drag",
+                                "rel_sigma": 0.25,
+                                "beta": -1.2529353346571703
+                            },
+                            "relative_phase": 0.0,
+                            "chirp": null
+                        }
+                    ]
+                ],
+                "RX12": null,
+                "MZ": [
+                    [
+                        "q1/acquisition",
+                        {
+                            "kind": "readout",
+                            "acquisition": {
+                                "kind": "acquisition",
+                                "duration": 1000.0
+                            },
+                            "probe": {
+                                "kind": "pulse",
+                                "duration": 1000.0,
+                                "amplitude": 0.09,
+                                "envelope": {
+                                    "kind": "rectangular"
+                                },
+                                "relative_phase": 0.0,
+                                "chirp": null
+                            },
+                            "time_of_flight": 0.0
+                        }
+                    ]
+                ],
+                "CP": null
+            },
+            "q3": {
+                "RX": [
+                    [
+                        "q3/drive",
+                        {
+                            "kind": "pulse",
+                            "duration": 40.0,
+                            "amplitude": 0.26992658005583564,
+                            "envelope": {
+                                "kind": "drag",
+                                "rel_sigma": 0.25,
+                                "beta": -1.06576576576578
+                            },
+                            "relative_phase": 0.0,
+                            "chirp": null
+                        }
+                    ]
+                ],
+                "RX90": [
+                    [
+                        "q3/drive",
+                        {
+                            "kind": "pulse",
+                            "duration": 20.0,
+                            "amplitude": 0.26992658005583564,
+                            "envelope": {
+                                "kind": "drag",
+                                "rel_sigma": 0.25,
+                                "beta": -0.9910753011300191
+                            },
+                            "relative_phase": 0.0,
+                            "chirp": null
+                        }
+                    ]
+                ],
+                "RX12": null,
+                "MZ": [
+                    [
+                        "q3/acquisition",
+                        {
+                            "kind": "readout",
+                            "acquisition": {
+                                "kind": "acquisition",
+                                "duration": 2000.0
+                            },
+                            "probe": {
+                                "kind": "pulse",
+                                "duration": 2000.0,
+                                "amplitude": 0.1,
+                                "envelope": {
+                                    "kind": "rectangular"
+                                },
+                                "relative_phase": 0.0,
+                                "chirp": null
+                            },
+                            "time_of_flight": 0.0
+                        }
+                    ]
+                ],
+                "CP": null
+            },
+            "q4": {
+                "RX": [
+                    [
+                        "q4/drive",
+                        {
+                            "kind": "pulse",
+                            "duration": 100.0,
+                            "amplitude": 0.8975341718043209,
+                            "envelope": {
+                                "kind": "drag",
+                                "rel_sigma": 0.25,
+                                "beta": -4.727927927927947
+                            },
+                            "relative_phase": 0.0,
+                            "chirp": null
+                        }
+                    ]
+                ],
+                "RX90": [
+                    [
+                        "q4/drive",
+                        {
+                            "kind": "pulse",
+                            "duration": 50.0,
+                            "amplitude": 0.8975341718043209,
+                            "envelope": {
+                                "kind": "drag",
+                                "rel_sigma": 0.25,
+                                "beta": -5.0488031172838
+                            },
+                            "relative_phase": 0.0,
+                            "chirp": null
+                        }
+                    ]
+                ],
+                "RX12": null,
+                "MZ": [
+                    [
+                        "q4/acquisition",
+                        {
+                            "kind": "readout",
+                            "acquisition": {
+                                "kind": "acquisition",
+                                "duration": 1000.0
+                            },
+                            "probe": {
+                                "kind": "pulse",
+                                "duration": 1000.0,
+                                "amplitude": 0.1,
+                                "envelope": {
+                                    "kind": "rectangular"
+                                },
+                                "relative_phase": 0.0,
+                                "chirp": null
+                            },
+                            "time_of_flight": 0.0
+                        }
+                    ]
+                ],
+                "CP": null
+            },
+            "q5": {
+                "RX": [
+                    [
+                        "q5/drive",
+                        {
+                            "kind": "pulse",
+                            "duration": 90.0,
+                            "amplitude": 0.9007726514216229,
+                            "envelope": {
+                                "kind": "drag",
+                                "rel_sigma": 0.25,
+                                "beta": -1.1648648648648785
+                            },
+                            "relative_phase": 0.0,
+                            "chirp": null
+                        }
+                    ]
+                ],
+                "RX90": [
+                    [
+                        "q5/drive",
+                        {
+                            "kind": "pulse",
+                            "duration": 45.0,
+                            "amplitude": 0.8971531509536587,
+                            "envelope": {
+                                "kind": "drag",
+                                "rel_sigma": 0.25,
+                                "beta": -0.8378579932261037
+                            },
+                            "relative_phase": 0.0,
+                            "chirp": null
+                        }
+                    ]
+                ],
+                "RX12": null,
+                "MZ": [
+                    [
+                        "q5/acquisition",
+                        {
+                            "kind": "readout",
+                            "acquisition": {
+                                "kind": "acquisition",
+                                "duration": 700.0
+                            },
+                            "probe": {
+                                "kind": "pulse",
+                                "duration": 700.0,
+                                "amplitude": 0.1,
+                                "envelope": {
+                                    "kind": "rectangular"
+                                },
+                                "relative_phase": 0.0,
+                                "chirp": null
+                            },
+                            "time_of_flight": 0.0
+                        }
+                    ]
+                ],
+                "CP": null
+            },
+            "q6": {
+                "RX": [
+                    [
+                        "q6/drive",
+                        {
+                            "kind": "pulse",
+                            "duration": 50.0,
+                            "amplitude": 0.995499053824517,
+                            "envelope": {
+                                "kind": "drag",
+                                "rel_sigma": 0.25,
+                                "beta": -0.42162162162163774
+                            },
+                            "relative_phase": 0.0,
+                            "chirp": null
+                        }
+                    ]
+                ],
+                "RX90": [
+                    [
+                        "q6/drive",
+                        {
+                            "kind": "pulse",
+                            "duration": 25.0,
+                            "amplitude": 0.995499053824517,
+                            "envelope": {
+                                "kind": "drag",
+                                "rel_sigma": 0.25,
+                                "beta": -0.37872027781236217
+                            },
+                            "relative_phase": 0.0,
+                            "chirp": null
+                        }
+                    ]
+                ],
+                "RX12": null,
+                "MZ": [
+                    [
+                        "q6/acquisition",
+                        {
+                            "kind": "readout",
+                            "acquisition": {
+                                "kind": "acquisition",
+                                "duration": 700.0
+                            },
+                            "probe": {
+                                "kind": "pulse",
+                                "duration": 700.0,
+                                "amplitude": 0.09,
+                                "envelope": {
+                                    "kind": "rectangular"
+                                },
+                                "relative_phase": 0.0,
+                                "chirp": null
+                            },
+                            "time_of_flight": 0.0
+                        }
+                    ]
+                ],
+                "CP": null
+            },
+            "q7": {
+                "RX": [
+                    [
+                        "q7/drive",
+                        {
+                            "kind": "pulse",
+                            "duration": 40.0,
+                            "amplitude": 0.5196818323853719,
+                            "envelope": {
+                                "kind": "drag",
+                                "rel_sigma": 0.25,
+                                "beta": 0.20270270270268398
+                            },
+                            "relative_phase": 0.0,
+                            "chirp": null
+                        }
+                    ]
+                ],
+                "RX90": [
+                    [
+                        "q7/drive",
+                        {
+                            "kind": "pulse",
+                            "duration": 20.0,
+                            "amplitude": 0.5196818323853719,
+                            "envelope": {
+                                "kind": "drag",
+                                "rel_sigma": 0.25,
+                                "beta": 0.16306795274686892
+                            },
+                            "relative_phase": 0.0,
+                            "chirp": null
+                        }
+                    ]
+                ],
+                "RX12": null,
+                "MZ": [
+                    [
+                        "q7/acquisition",
+                        {
+                            "kind": "readout",
+                            "acquisition": {
+                                "kind": "acquisition",
+                                "duration": 600.0
+                            },
+                            "probe": {
+                                "kind": "pulse",
+                                "duration": 600.0,
+                                "amplitude": 0.08,
+                                "envelope": {
+                                    "kind": "rectangular"
+                                },
+                                "relative_phase": 0.0,
+                                "chirp": null
+                            },
+                            "time_of_flight": 0.0
+                        }
+                    ]
+                ],
+                "CP": null
+            },
+            "q9": {
+                "RX": [
+                    [
+                        "q9/drive",
+                        {
+                            "kind": "pulse",
+                            "duration": 40.0,
+                            "amplitude": 0.21052980214774186,
+                            "envelope": {
+                                "kind": "drag",
+                                "rel_sigma": 0.25,
+                                "beta": -0.6297297297297453
+                            },
+                            "relative_phase": 0.0,
+                            "chirp": null
+                        }
+                    ]
+                ],
+                "RX90": [
+                    [
+                        "q9/drive",
+                        {
+                            "kind": "pulse",
+                            "duration": 20.0,
+                            "amplitude": 0.21069353452431647,
+                            "envelope": {
+                                "kind": "drag",
+                                "rel_sigma": 0.25,
+                                "beta": -0.6234169130331556
+                            },
+                            "relative_phase": 0.0,
+                            "chirp": null
+                        }
+                    ]
+                ],
+                "RX12": null,
+                "MZ": [
+                    [
+                        "q9/acquisition",
+                        {
+                            "kind": "readout",
+                            "acquisition": {
+                                "kind": "acquisition",
+                                "duration": 1000.0
+                            },
+                            "probe": {
+                                "kind": "pulse",
+                                "duration": 1000.0,
+                                "amplitude": 0.1,
+                                "envelope": {
+                                    "kind": "rectangular"
+                                },
+                                "relative_phase": 0.0,
+                                "chirp": null
+                            },
+                            "time_of_flight": 0.0
+                        }
+                    ]
+                ],
+                "CP": null
+            },
+            "q10": {
+                "RX": [
+                    [
+                        "q10/drive",
+                        {
+                            "kind": "pulse",
+                            "duration": 50.0,
+                            "amplitude": 0.8350366219005001,
+                            "envelope": {
+                                "kind": "drag",
+                                "rel_sigma": 0.25,
+                                "beta": 0.0
+                            },
+                            "relative_phase": 0.0,
+                            "chirp": null
+                        }
+                    ]
+                ],
+                "RX90": null,
+                "RX12": null,
+                "MZ": [
+                    [
+                        "q10/acquisition",
+                        {
+                            "kind": "readout",
+                            "acquisition": {
+                                "kind": "acquisition",
+                                "duration": 800.0
+                            },
+                            "probe": {
+                                "kind": "pulse",
+                                "duration": 800.0,
+                                "amplitude": 0.13,
+                                "envelope": {
+                                    "kind": "rectangular"
+                                },
+                                "relative_phase": 0.0,
+                                "chirp": null
+                            },
+                            "time_of_flight": 0.0
+                        }
+                    ]
+                ],
+                "CP": null
+            }
+        },
+        "coupler": {},
+        "two_qubit": {
+            "q1-q2": {
+                "CZ": [
+                    [
+                        "q2/flux",
+                        {
+                            "kind": "delay",
+                            "duration": 10.0
+                        }
+                    ],
+                    [
+                        "coupler_tc1_2/flux",
+                        {
+                            "kind": "delay",
+                            "duration": 10.0
+                        }
+                    ],
+                    [
+                        "q2/flux",
+                        {
+                            "kind": "pulse",
+                            "duration": 40.0,
+                            "amplitude": 0.24219999999999867,
+                            "envelope": {
+                                "kind": "rectangular"
+                            },
+                            "relative_phase": 0.0,
+                            "chirp": null
+                        }
+                    ],
+                    [
+                        "coupler_tc1_2/flux",
+                        {
+                            "kind": "pulse",
+                            "duration": 40.0,
+                            "amplitude": -0.04400000000000012,
+                            "envelope": {
+                                "kind": "rectangular"
+                            },
+                            "relative_phase": 0.0,
+                            "chirp": null
+                        }
+                    ],
+                    [
+                        "q1/drive",
+                        {
+                            "kind": "virtualz",
+                            "phase": 2.949934532878749
+                        }
+                    ],
+                    [
+                        "q2/drive",
+                        {
+                            "kind": "virtualz",
+                            "phase": 0.5
+                        }
+                    ],
+                    [
+                        "q1/drive",
+                        {
+                            "kind": "delay",
+                            "duration": 60.0
+                        }
+                    ],
+                    [
+                        "q2/drive",
+                        {
+                            "kind": "delay",
+                            "duration": 60.0
+                        }
+                    ],
+                    [
+                        "q2/flux",
+                        {
+                            "kind": "delay",
+                            "duration": 10.0
+                        }
+                    ],
+                    [
+                        "coupler_tc1_2/flux",
+                        {
+                            "kind": "delay",
+                            "duration": 10.0
+                        }
+                    ]
+                ],
+                "CNOT": null,
+                "iSWAP": null
+            },
+            "q2-q5": {
+                "CZ": [
+                    [
+                        "q2/flux",
+                        {
+                            "kind": "delay",
+                            "duration": 10.0
+                        }
+                    ],
+                    [
+                        "coupler_tc2_5/flux",
+                        {
+                            "kind": "delay",
+                            "duration": 10.0
+                        }
+                    ],
+                    [
+                        "q2/flux",
+                        {
+                            "kind": "pulse",
+                            "duration": 40.0,
+                            "amplitude": 0.22659999999999816,
+                            "envelope": {
+                                "kind": "rectangular"
+                            },
+                            "relative_phase": 0.0,
+                            "chirp": null
+                        }
+                    ],
+                    [
+                        "coupler_tc2_5/flux",
+                        {
+                            "kind": "pulse",
+                            "duration": 40.0,
+                            "amplitude": 0.02413999999999983,
+                            "envelope": {
+                                "kind": "rectangular"
+                            },
+                            "relative_phase": 0.0,
+                            "chirp": null
+                        }
+                    ],
+                    [
+                        "q5/drive",
+                        {
+                            "kind": "virtualz",
+                            "phase": 2.1
+                        }
+                    ],
+                    [
+                        "q2/drive",
+                        {
+                            "kind": "virtualz",
+                            "phase": 5.3
+                        }
+                    ],
+                    [
+                        "q5/drive",
+                        {
+                            "kind": "delay",
+                            "duration": 60.0
+                        }
+                    ],
+                    [
+                        "q2/drive",
+                        {
+                            "kind": "delay",
+                            "duration": 60.0
+                        }
+                    ],
+                    [
+                        "q2/flux",
+                        {
+                            "kind": "delay",
+                            "duration": 10.0
+                        }
+                    ],
+                    [
+                        "coupler_tc2_5/flux",
+                        {
+                            "kind": "delay",
+                            "duration": 10.0
+                        }
+                    ]
+                ],
+                "CNOT": null,
+                "iSWAP": null
+            },
+            "q3-q4": {
+                "CZ": [
+                    [
+                        "q4/flux",
+                        {
+                            "kind": "delay",
+                            "duration": 10.0
+                        }
+                    ],
+                    [
+                        "coupler_tc3_4/flux",
+                        {
+                            "kind": "delay",
+                            "duration": 10.0
+                        }
+                    ],
+                    [
+                        "q4/flux",
+                        {
+                            "kind": "pulse",
+                            "duration": 40.0,
+                            "amplitude": 0.19539999999999721,
+                            "envelope": {
+                                "kind": "rectangular"
+                            },
+                            "relative_phase": 0.0,
+                            "chirp": null
+                        }
+                    ],
+                    [
+                        "coupler_tc3_4/flux",
+                        {
+                            "kind": "pulse",
+                            "duration": 40.0,
+                            "amplitude": 0.052800000000000194,
+                            "envelope": {
+                                "kind": "rectangular"
+                            },
+                            "relative_phase": 0.0,
+                            "chirp": null
+                        }
+                    ],
+                    [
+                        "q3/drive",
+                        {
+                            "kind": "virtualz",
+                            "phase": 2.5
+                        }
+                    ],
+                    [
+                        "q4/drive",
+                        {
+                            "kind": "virtualz",
+                            "phase": 3.6960193697318995
+                        }
+                    ],
+                    [
+                        "q3/drive",
+                        {
+                            "kind": "delay",
+                            "duration": 60.0
+                        }
+                    ],
+                    [
+                        "q4/drive",
+                        {
+                            "kind": "delay",
+                            "duration": 60.0
+                        }
+                    ],
+                    [
+                        "q4/flux",
+                        {
+                            "kind": "delay",
+                            "duration": 10.0
+                        }
+                    ],
+                    [
+                        "coupler_tc3_4/flux",
+                        {
+                            "kind": "delay",
+                            "duration": 10.0
+                        }
+                    ]
+                ],
+                "CNOT": null,
+                "iSWAP": null
+            },
+            "q4-q9": {
+                "CZ": [
+                    [
+                        "q4/flux",
+                        {
+                            "kind": "delay",
+                            "duration": 10.0
+                        }
+                    ],
+                    [
+                        "coupler_tc4_9/flux",
+                        {
+                            "kind": "delay",
+                            "duration": 10.0
+                        }
+                    ],
+                    [
+                        "q4/flux",
+                        {
+                            "kind": "pulse",
+                            "duration": 40.0,
+                            "amplitude": 0.22929999999999842,
+                            "envelope": {
+                                "kind": "rectangular"
+                            },
+                            "relative_phase": 0.0,
+                            "chirp": null
+                        }
+                    ],
+                    [
+                        "coupler_tc4_9/flux",
+                        {
+                            "kind": "pulse",
+                            "duration": 40.0,
+                            "amplitude": 0.030199999999999973,
+                            "envelope": {
+                                "kind": "rectangular"
+                            },
+                            "relative_phase": 0.0,
+                            "chirp": null
+                        }
+                    ],
+                    [
+                        "q9/drive",
+                        {
+                            "kind": "virtualz",
+                            "phase": 2.6
+                        }
+                    ],
+                    [
+                        "q4/drive",
+                        {
+                            "kind": "virtualz",
+                            "phase": 1.0
+                        }
+                    ],
+                    [
+                        "q9/drive",
+                        {
+                            "kind": "delay",
+                            "duration": 60.0
+                        }
+                    ],
+                    [
+                        "q4/drive",
+                        {
+                            "kind": "delay",
+                            "duration": 60.0
+                        }
+                    ],
+                    [
+                        "q4/flux",
+                        {
+                            "kind": "delay",
+                            "duration": 10.0
+                        }
+                    ],
+                    [
+                        "coupler_tc4_9/flux",
+                        {
+                            "kind": "delay",
+                            "duration": 10.0
+                        }
+                    ]
+                ],
+                "CNOT": null,
+                "iSWAP": null
+            },
+            "q4-q5": {
+                "CZ": [
+                    [
+                        "q4/flux",
+                        {
+                            "kind": "delay",
+                            "duration": 10.0
+                        }
+                    ],
+                    [
+                        "coupler_tc4_5/flux",
+                        {
+                            "kind": "delay",
+                            "duration": 10.0
+                        }
+                    ],
+                    [
+                        "q4/flux",
+                        {
+                            "kind": "pulse",
+                            "duration": 40.0,
+                            "amplitude": 0.1892999999999979,
+                            "envelope": {
+                                "kind": "rectangular"
+                            },
+                            "relative_phase": 0.0,
+                            "chirp": null
+                        }
+                    ],
+                    [
+                        "coupler_tc4_5/flux",
+                        {
+                            "kind": "pulse",
+                            "duration": 40.0,
+                            "amplitude": 0.051900000000000196,
+                            "envelope": {
+                                "kind": "rectangular"
+                            },
+                            "relative_phase": 0.0,
+                            "chirp": null
+                        }
+                    ],
+                    [
+                        "q5/drive",
+                        {
+                            "kind": "virtualz",
+                            "phase": 2.3
+                        }
+                    ],
+                    [
+                        "q4/drive",
+                        {
+                            "kind": "virtualz",
+                            "phase": 5.53
+                        }
+                    ],
+                    [
+                        "q5/drive",
+                        {
+                            "kind": "delay",
+                            "duration": 60.0
+                        }
+                    ],
+                    [
+                        "q4/drive",
+                        {
+                            "kind": "delay",
+                            "duration": 60.0
+                        }
+                    ],
+                    [
+                        "q4/flux",
+                        {
+                            "kind": "delay",
+                            "duration": 10.0
+                        }
+                    ],
+                    [
+                        "coupler_tc4_5/flux",
+                        {
+                            "kind": "delay",
+                            "duration": 10.0
+                        }
+                    ]
+                ],
+                "CNOT": null,
+                "iSWAP": null
+            }
+        }
+    }
+}

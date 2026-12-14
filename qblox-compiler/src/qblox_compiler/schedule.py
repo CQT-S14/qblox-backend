@@ -106,6 +106,9 @@ class DrivePulse:
 class FluxPulse:
     amplitude: float
     pair: tuple[str, str]
+    leading_idle: int
+    pulse_duration: int
+    apply_gate: bool
 
 
 @dataclass(frozen=True)
@@ -405,7 +408,7 @@ class Scheduler:
         for s in stmts:
             if s.name == "cz":
                 cz = self.platform.cz_for(*(self.names[q] for q in s.qubits))
-                res.add(("flux", cz.flux_resource))
+                res |= {("flux", c.flux_line) for c in cz.components}
                 # phase corrections are physical pulses inside branches
                 res |= {("drive", q) for q in self._cz_corrections(cz)}
             else:
@@ -424,7 +427,15 @@ class Scheduler:
             theta, phi = 2 * math.pi - theta, phi + math.pi
         # Preserve the calibrated waveform length in DriveConfig. A play starts
         # those exact samples, then its output is zero until the next grid point.
-        samples = self._drive(name).duration
+        drive = self._drive(name)
+        if math.isclose(theta, math.pi / 2, rel_tol=0, abs_tol=1e-10):
+            samples = drive.pi_half_duration
+        elif math.isclose(theta, math.pi, rel_tol=0, abs_tol=1e-10):
+            samples = drive.duration
+        elif theta > EPS:
+            raise CompilationError(f"No calibrated RX pulse for angle {theta:g} on {name}")
+        else:
+            return start
         duration = ((samples + GRID - 1) // GRID) * GRID
         if theta > EPS:
             out.append(
@@ -466,18 +477,19 @@ class Scheduler:
         for n in involved:
             self._flush(n)
         start = max(
-            [self.flux_free[cz.flux_resource]] + [self.cursor[n] for n in involved]
+            [self.flux_free[c.flux_line] for c in cz.components]
+            + [self.cursor[n] for n in involved]
         )
-        self.ops.append(
-            TimedOp(
-                start,
-                cz.duration,
-                ("flux", cz.flux_resource, 0),
-                FluxPulse(cz.amplitude, (a, b)),
-            )
-        )
+        for index, component in enumerate(cz.components):
+            self.ops.append(TimedOp(
+                start, cz.duration, ("flux", component.flux_line, 0),
+                FluxPulse(component.amplitude, (a, b),
+                          component.leading_idle, component.pulse_duration,
+                          index == 0),
+            ))
         end = start + cz.duration
-        self.flux_free[cz.flux_resource] = end
+        for component in cz.components:
+            self.flux_free[component.flux_line] = end
         for n in involved:
             self.cursor[n] = end
         for q, c in corrections.items():
@@ -703,16 +715,16 @@ class Scheduler:
             involved = [*names, *(q for q in corrections if q not in names)]
             for n in involved:
                 flush(n)
-            t = max([flux_local[cz.flux_resource]] + [local[n] for n in involved])
-            ops.append(
-                TimedOp(
-                    t,
-                    cz.duration,
-                    ("flux", cz.flux_resource, 0),
-                    FluxPulse(cz.amplitude, tuple(names)),
-                )
-            )
-            flux_local[cz.flux_resource] = t + cz.duration
+            t = max([flux_local[c.flux_line] for c in cz.components]
+                    + [local[n] for n in involved])
+            for index, component in enumerate(cz.components):
+                ops.append(TimedOp(
+                    t, cz.duration, ("flux", component.flux_line, 0),
+                    FluxPulse(component.amplitude, tuple(names),
+                              component.leading_idle, component.pulse_duration,
+                              index == 0),
+                ))
+                flux_local[component.flux_line] = t + cz.duration
             for n in involved:
                 local[n] = t + cz.duration
             for q, c in corrections.items():
