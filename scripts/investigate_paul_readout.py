@@ -168,6 +168,45 @@ class ReconfigureNoResetRunner(HeldNoXRunner):
         self.after_configure = settings_readback(cluster, compiled, self.config)
 
 
+class DynamicNoResetRunner(InspectRunner):
+    """Reprogram different no-X/X references without resetting the Cluster."""
+
+    def __init__(self, config, cluster):
+        super().__init__(config, cluster)
+        self._configured_once = False
+
+    def configure(self, compiled):
+        if not self._configured_once:
+            super().configure(compiled)
+            self._configured_once = True
+            return
+        cluster = self.cluster
+        cluster.clear_router()
+        modules = {module.slot_idx: module for module in cluster.modules}
+        # Previous drive sequencers must be disconnected and desynchronized
+        # before switching back to a readout-only circuit.
+        for slot, model in self.config.modules.items():
+            module = modules[slot]
+            module.disconnect_outputs()
+            if module.is_qrc_type:
+                module.disconnect_inputs()
+            for sequencer in module.sequencers:
+                sequencer.sync_en(False)
+        for slot in sorted(compiled.modules,
+                           key=lambda s: self.config.modules[s].kind != "qcm"):
+            self._apply_settings(modules[slot], compiled.modules[slot])
+        for seq in compiled.sequencers:
+            sequencer = modules[seq.slot].sequencers[seq.index]
+            if seq.resource[0] == "readout":
+                modules[seq.slot].delete_acquisition_data(seq.index, all=True)
+            sequencer.connect_sequencer(seq.connection)
+            for name, value in seq.settings.items():
+                sequencer.parameters[name].set(value)
+            sequencer.sequence(seq.sequence)
+        self._execution_touched = True
+        self.after_configure = settings_readback(cluster, compiled, self.config)
+
+
 def save_record(record, path):
     temporary = path.with_suffix(path.suffix + ".tmp")
     temporary.write_text(json.dumps(record, indent=2, default=serializable,
@@ -220,7 +259,7 @@ def main():
     parser.add_argument("--qubit", choices=("q3", "q4"), default="q3")
     parser.add_argument("--pattern", choices=PATTERNS, default="no_x")
     parser.add_argument("--mode", choices=("reset", "reset_same_connection",
-                                           "held", "reconfigure"),
+                                           "held", "reconfigure", "dynamic_no_reset"),
                         default="reset")
     parser.add_argument("--shots", type=int, default=1000)
     parser.add_argument("--run", action="store_true")
@@ -259,7 +298,8 @@ def main():
                               identifier=backend.configuration.address)
             runner_type = {"held": HeldNoXRunner,
                            "reconfigure": ReconfigureNoResetRunner,
-                           "reset_same_connection": InspectRunner}[args.mode]
+                           "reset_same_connection": InspectRunner,
+                           "dynamic_no_reset": DynamicNoResetRunner}[args.mode]
             held_runner = runner_type(backend.configuration, cluster)
         else:
             held_runner = None
