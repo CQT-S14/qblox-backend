@@ -219,15 +219,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--qubit", choices=("q3", "q4"), default="q3")
     parser.add_argument("--pattern", choices=PATTERNS, default="no_x")
-    parser.add_argument("--mode", choices=("reset", "held", "reconfigure"),
+    parser.add_argument("--mode", choices=("reset", "reset_same_connection",
+                                           "held", "reconfigure"),
                         default="reset")
     parser.add_argument("--shots", type=int, default=1000)
     parser.add_argument("--run", action="store_true")
     args = parser.parse_args()
     if not 100 <= args.shots <= 5000:
         parser.error("shots must be between 100 and 5000")
-    if args.mode != "reset" and args.pattern != "no_x":
-        parser.error("held/reconfigure modes require repeated identical no-X circuits")
+    if args.mode in ("held", "reconfigure", "reset_same_connection") and args.pattern != "no_x":
+        parser.error("connection-control modes require repeated identical no-X circuits")
     branch_guard()
     job_id, reservation = slurm_guard() if args.run else (None, None)
     qibo.set_backend(
@@ -256,8 +257,9 @@ def main():
             from qblox_instruments import Cluster
             cluster = Cluster(backend.configuration.name,
                               identifier=backend.configuration.address)
-            runner_type = (HeldNoXRunner if args.mode == "held"
-                           else ReconfigureNoResetRunner)
+            runner_type = {"held": HeldNoXRunner,
+                           "reconfigure": ReconfigureNoResetRunner,
+                           "reset_same_connection": InspectRunner}[args.mode]
             held_runner = runner_type(backend.configuration, cluster)
         else:
             held_runner = None
