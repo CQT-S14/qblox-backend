@@ -24,7 +24,8 @@ from validate_paul_pairs import ROOT, branch_guard, slurm_guard
 
 PATTERNS = {"no_x": (0, 0, 0, 0),
             "alternating": (0, 1, 0, 1),
-            "double_x": (0, 2, 0, 2)}
+            "double_x": (0, 2, 0, 2),
+            "parity": (0, 1, 2, 0, 1, 2)}
 
 
 def readout_circuit(x_count):
