@@ -38,6 +38,9 @@ row (job `71951`) shows that the first no-X and X acquisitions overlap, then
 both later acquisitions land at a different location. On q4 (job `71954`),
 one no-X acquisition moves away and the following X acquisition moves back.
 This rules out solving the problem by merely moving the classification line.
+In job `71949`, Paul's saved q3 discriminator also labelled 100% of no-X shots
+as bit 1 and only about 10% of X shots as bit 1; its current orientation is
+unsuitable even during that apparently separated run.
 
 ### Copyable Slack message for Paul and Carlo
 
@@ -50,7 +53,9 @@ This rules out solving the problem by merely moving the classification line.
 > and X-prepared references on q3 and q4. q3 separated cleanly once, but in
 > later runs the no-X and X clouds overlapped and the entire I/Q cloud moved
 > between acquisitions; q4 also showed a no-X cloud jump. Please see the two
-> attached plots. This is not yet evidence about CZ fidelity.
+> attached plots. In the one separated q3 run, the saved discriminator labelled
+> the no-X shots as 1 and most X shots as 0, so it also needs fresh calibration.
+> This is not yet evidence about CZ fidelity.
 >
 > Could you help check (1) whether the q3/q4 drive, readout frequencies and
 > flux operating points in that commit still match the current device;
