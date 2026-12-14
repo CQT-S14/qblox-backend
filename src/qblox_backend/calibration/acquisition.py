@@ -40,6 +40,66 @@ class CaptureReadout(HardwareRunner):
         return result
 
 
+class SessionCaptureReadout(CaptureReadout):
+    """Keep one Cluster configuration epoch across reference and circuit batches.
+
+    The first batch performs the normal reset. Later batches reprogram the
+    required sequencers without resetting the Cluster, which preserves the IQ
+    reference used by the in-memory discriminator. Use only with exclusive
+    instrument ownership and close the session when finished.
+    """
+
+    def __init__(self, config):
+        super().__init__(config)
+        self._configured_once = False
+        self._session_open = True
+
+    def configure(self, compiled):
+        if not self._configured_once:
+            super().configure(compiled)
+            self._configured_once = True
+            return
+        cluster = self.cluster
+        modules = {module.slot_idx: module for module in cluster.modules}
+        for slot in compiled.modules:
+            module = modules.get(slot)
+            if module is None or not module.present():
+                raise RuntimeError(f"Configured Qblox module is absent in slot {slot}")
+            kind = self.config.modules[slot].kind
+            if not (module.is_qrc_type if kind == "qrc" else
+                    module.is_qcm_type and not module.is_rf_type):
+                raise RuntimeError(f"Slot {slot} does not contain the configured {kind.upper()} module")
+        cluster.clear_router()
+        # The previous batch has stopped. Disconnect its paths before loading
+        # a circuit with a different set of drive and readout sequencers.
+        for slot in self.config.modules:
+            module = modules[slot]
+            module.disconnect_outputs()
+            if module.is_qrc_type:
+                module.disconnect_inputs()
+            for sequencer in module.sequencers:
+                sequencer.sync_en(False)
+        for slot in sorted(compiled.modules, key=lambda s: self.config.modules[s].kind != "qcm"):
+            self._apply_settings(modules[slot], compiled.modules[slot])
+        for seq in compiled.sequencers:
+            sequencer = modules[seq.slot].sequencers[seq.index]
+            if seq.resource[0] == "readout":
+                modules[seq.slot].delete_acquisition_data(seq.index, all=True)
+            sequencer.connect_sequencer(seq.connection)
+            for name, value in seq.settings.items():
+                sequencer.parameters[name].set(value)
+            sequencer.sequence(seq.sequence)
+        self._execution_touched = True
+
+    def close(self):
+        if not self._session_open:
+            super().close()
+
+    def finish(self):
+        self._session_open = False
+        self.close()
+
+
 def _json_default(value):
     if isinstance(value, np.ndarray):
         return value.tolist()
@@ -51,7 +111,8 @@ def _json_default(value):
 def capture_circuit(circuit, name, *, backend, shots=SHOTS, logical_qubit=0):
     # Diagnostic-only runner extension: normal execution plus readout retention.
     # The package's source and existing runner remain unchanged.
-    capture = CaptureReadout(backend.configuration)
+    capture = (backend._runner if isinstance(backend._runner, SessionCaptureReadout)
+               else CaptureReadout(backend.configuration))
     backend._runner = capture
     physical_qubit = backend.physical_qubits[logical_qubit]
     print(f"\nDiagnostic: {name}; physical {physical_qubit}; {shots} shots; target=cluster", flush=True)

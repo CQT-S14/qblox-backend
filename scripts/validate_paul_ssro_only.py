@@ -5,7 +5,7 @@ import json
 
 import qibo
 
-from qblox_backend.calibration.readout import calibrate_readout
+from qblox_backend.calibration import calibrate_readout, paul_readout_session
 from validate_paul_pairs import ROOT, branch_guard, slurm_guard
 
 
@@ -28,9 +28,10 @@ def main():
         print(f"PAUL_SSRO_ONLY_OFFLINE_READY={args.qubit}", flush=True)
         return
     print(f"PAUL_SSRO_ONLY_JOB={job_id}:{reservation}:{args.qubit}", flush=True)
-    report = calibrate_readout(backend, reference_shots=2000,
-                               verification_shots=1000,
-                               physical_qubits=(args.qubit,))
+    with paul_readout_session(backend):
+        report = calibrate_readout(backend, reference_shots=2000,
+                                   verification_shots=1000,
+                                   physical_qubits=(args.qubit,))
     print("PAUL_SSRO_ONLY_PASS=" + json.dumps(report, allow_nan=False), flush=True)
 
 
