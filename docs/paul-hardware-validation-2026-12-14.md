@@ -9,18 +9,24 @@ Paul `sinq9` snapshot. Jobs ran on `nqch-login` under reservation
 Before we can trust a measured 0 or 1, we run the same readout twice: once
 after waiting for the qubit to relax, and once after requesting an X pulse to
 flip it. The two sets of measurement points should form repeatable, distinct
-groups. On q3 they did in one short run, but in later runs the two groups
-overlapped. The entire group also moved between separate acquisitions, even
+groups. On q3 they did in one short run, but in later runs the distributions
+from *separate* no-X and X acquisitions occupied the same I/Q region. We did
+not observe two state blobs merging within a single acquisition. The measured
+distribution also moved between separate acquisitions, even
 when no X pulse was requested. q4 showed the same kind of movement. A fixed
 classification line cannot repair that: it would sometimes give a confident
 answer about the wrong state. We therefore stopped before testing CZ gates.
 
-The strongest *working hypothesis* is an unstable or incomplete match between
-the active hardware state and the configuration applied by our Paul-branch
-runner: readout/LO state, standing flux biases, or another setting that changes
-when a new acquisition is configured. Stale qubit drive/readout calibration is
-also possible. The plots do **not** identify which setting or component is at
-fault, and they do not show that Paul's CZ pulses are bad.
+Two concrete possibilities remain: the requested X microwave pulse sometimes
+does not rotate the qubit, or a hardware setting/state changes between separate
+acquisitions. The compiled X program contains Paul's drive pulse, but this
+does not prove it reaches the qubit. Our runner resets and reconfigures the
+Cluster for each acquisition; the applied LO/readout settings, standing flux
+biases, and any settling after reconfiguration need direct comparison with
+Paul's working QiboLab sequence. Stale drive/readout calibration is also
+possible. An incorrect discriminator angle or threshold can mislabel a fixed
+I/Q distribution but cannot itself move the *raw* I/Q points. The plots do
+**not** identify the failing setting or show that Paul's CZ pulses are bad.
 
 ## Plots to attach when asking for help
 
@@ -34,7 +40,8 @@ that acquisition. The scatter plot shows up to 500 individual shots per panel.
 ![Cloud centers in acquisition order](figures/paul_readout_acquisition_order.png)
 
 The first q3 row (job `71949`) shows the expected separation. The second q3
-row (job `71951`) shows that the first no-X and X acquisitions overlap, then
+row (job `71951`) shows that the first no-X and X acquisitions land in the
+same region, then
 both later acquisitions land at a different location. On q4 (job `71954`),
 one no-X acquisition moves away and the following X acquisition moves back.
 This rules out solving the problem by merely moving the classification line.
@@ -50,9 +57,12 @@ unsuitable even during that apparently separated run.
 > `qblox-backend` Paul branch. The circuits compile and pass the Qblox dummy
 > check. On real hardware, we stopped before any CZ pulse because the required
 > single-qubit readout check is not repeatable. We alternated no-X (relaxed)
-> and X-prepared references on q3 and q4. q3 separated cleanly once, but in
-> later runs the no-X and X clouds overlapped and the entire I/Q cloud moved
-> between acquisitions; q4 also showed a no-X cloud jump. Please see the two
+> and X-requested references on q3 and q4. Each plotted panel is a separate
+> acquisition. q3's two reference distributions separated once, but in later
+> runs the no-X and X acquisitions landed in the same I/Q region. The location
+> also changed between acquisitions; q4 showed a similar no-X jump. This could
+> mean the X pulse is ineffective in some runs or that hardware settings/state
+> change when we reconfigure between acquisitions. Please see the two
 > attached plots. In the one separated q3 run, the saved discriminator labelled
 > the no-X shots as 1 and most X shots as 0, so it also needs fresh calibration.
 > This is not yet evidence about CZ fidelity.
@@ -110,6 +120,15 @@ These checks establish what was uploaded; they do not establish that the
 physical pulse reached or rotated the qubit.
 
 ## Gate for further hardware work
+
+The next reserved diagnostic should distinguish drive failure from a changing
+readout/configuration state. Compare repeated no-X references with alternating
+no-X/X references, and compare our result with a currently working QiboLab
+measurement of the same qubit using the same Paul source revision. Record the
+actual drive output connection, LO/NCO settings, readout settings and standing
+flux offsets after each reconfiguration. If no-X repeats move without any X
+pulse, investigate readout or configuration state first; if no-X stays stable
+but X makes no difference, investigate the drive path and pulse calibration.
 
 Obtain repeatable, labelled ground/X I/Q separation on every measured qubit
 under the Paul configuration, then fit and independently verify each boundary.
