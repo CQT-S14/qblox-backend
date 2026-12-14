@@ -14,6 +14,7 @@ import time
 
 import numpy as np
 import qibo
+from qibo import Circuit, gates
 
 from qblox_backend.calibration.acquisition import CaptureReadout
 from qblox_backend.calibration.readout import reference_circuit
@@ -21,8 +22,25 @@ from qblox_compiler.q1 import _module_settings
 from validate_paul_pairs import ROOT, branch_guard, slurm_guard
 
 
-PATTERNS = {"no_x": (False, False, False, False),
-            "alternating": (False, True, False, True)}
+PATTERNS = {"no_x": (0, 0, 0, 0),
+            "alternating": (0, 1, 0, 1),
+            "double_x": (0, 2, 0, 2)}
+
+
+def readout_circuit(x_count):
+    if x_count in (0, 1):
+        return reference_circuit(1, 0, bool(x_count))
+    if x_count != 2:
+        raise ValueError("Only zero, one, or two X pulses are supported")
+    circuit = Circuit(1)
+    circuit.add(gates.X(0))
+    # A virtual Z between the two X gates preserves basis-state populations,
+    # while preventing the compiler from cancelling adjacent X gates. This
+    # diagnostic tests the effect of an active drive sequencer and two pulses.
+    circuit.add(gates.RZ(0, 0.3))
+    circuit.add(gates.X(0))
+    circuit.add(gates.M(0, register_name="measurement"))
+    return circuit
 
 
 def serializable(value):
@@ -127,8 +145,8 @@ def save_record(record, path):
     temporary.replace(path)
 
 
-def one_acquisition(backend, physical, excited, shots, index, runner=None):
-    circuit = reference_circuit(1, 0, excited)
+def one_acquisition(backend, physical, x_count, shots, index, runner=None):
+    circuit = readout_circuit(x_count)
     runner = runner or InspectRunner(backend.configuration)
     backend._runner = runner
     backend._ssro_capture = True
@@ -152,7 +170,8 @@ def one_acquisition(backend, physical, excited, shots, index, runner=None):
             ).hexdigest(),
         })
     return {
-        "index": index, "physical_qubit": physical, "x_requested": excited,
+        "index": index, "physical_qubit": physical, "x_count": x_count,
+        "x_requested": bool(x_count),
         "shots": shots, "qasm3": result.prepared.qasm3,
         "compiled_module_settings": compiled.modules,
         "programs": programs,
@@ -186,8 +205,8 @@ def main():
     )
     backend = qibo.get_backend()
     pattern = PATTERNS[args.pattern]
-    for excited in set(pattern):
-        backend.prepare_circuit(reference_circuit(1, 0, excited),
+    for x_count in set(pattern):
+        backend.prepare_circuit(readout_circuit(x_count),
                                 nshots=args.shots, preflight=True)
     if not args.run:
         print(f"PAUL_INVESTIGATION_OFFLINE_READY={args.qubit}:{args.pattern}:{args.mode}", flush=True)
@@ -209,16 +228,16 @@ def main():
             held_runner = HeldNoXRunner(backend.configuration, cluster)
         else:
             held_runner = None
-        for index, excited in enumerate(pattern):
+        for index, x_count in enumerate(pattern):
             slurm_guard()
             start = time.time()
-            entry = one_acquisition(backend, args.qubit, excited, args.shots, index,
+            entry = one_acquisition(backend, args.qubit, x_count, args.shots, index,
                                     runner=held_runner)
             entry["elapsed_seconds"] = time.time() - start
             record["acquisitions"].append(entry)
             save_record(record, path)
             print("PAUL_INVESTIGATION_ACQUISITION=" + json.dumps({
-                "index": index, "qubit": args.qubit, "x_requested": excited,
+                "index": index, "qubit": args.qubit, "x_count": x_count,
                 "mean_iq": entry["mean_iq"], "std_iq": entry["std_iq"],
                 "elapsed_seconds": entry["elapsed_seconds"],
             }, allow_nan=False), flush=True)
