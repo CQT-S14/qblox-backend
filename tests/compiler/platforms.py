@@ -1,4 +1,4 @@
-"""Pinned Paul configuration for compiler execution/emulation tests."""
+"""Pinned sinq9 configuration for compiler execution/emulation tests."""
 import pytest
 from fixtures import PLATFORM
 from qblox_backend.configuration import load_platform

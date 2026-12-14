@@ -1,4 +1,4 @@
-"""Offline QRC initialization and connection checks with Paul's pinned platform."""
+"""Offline QRC initialization and connection checks with the pinned sinq9 platform."""
 
 from unittest.mock import Mock, patch
 
@@ -46,7 +46,7 @@ def test_owned_connection_closes_after_success_and_failure_then_reconnects():
 
     def connect(name, identifier):
         assert identifier == backend.configuration.address
-        cluster = make_dummy(f"paul_lifecycle_{len(created)}")
+        cluster = make_dummy(f"sinq9_lifecycle_{len(created)}")
         close = Mock(wraps=cluster.close)
         cluster.close = close
         created.append((cluster, close))
@@ -68,10 +68,10 @@ def test_owned_connection_closes_after_success_and_failure_then_reconnects():
 def test_module_mismatch_fails_before_reset_or_stopping_programs():
     backend = QbloxBackend(configuration_path=PLATFORM, physical_qubits=("q2",))
     compiled = backend.prepare_circuit(reset_circuit(), nshots=2, preflight=False).compiled
-    cluster = make_dummy("paul_wrong_module")
+    cluster = make_dummy("sinq9_wrong_module")
     try:
         # q2 readout uses QRC slot 2; replacing it with QCM must fail before reset.
-        wrong = Cluster("paul_wrong_slot", dummy_cfg={2: ClusterType.CLUSTER_QCM})
+        wrong = Cluster("sinq9_wrong_slot", dummy_cfg={2: ClusterType.CLUSTER_QCM})
         try:
             with patch.object(wrong, "reset", wraps=wrong.reset) as reset, \
                  patch.object(wrong, "stop_sequencer", wraps=wrong.stop_sequencer) as stop:

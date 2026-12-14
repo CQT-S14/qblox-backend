@@ -1,4 +1,4 @@
-"""State teleportation on Paul's candidate q3-q4-q9 CZ chain."""
+"""State teleportation on the candidate q3-q4-q9 CZ chain."""
 
 from pathlib import Path
 import qibo

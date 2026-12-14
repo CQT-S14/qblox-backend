@@ -1,0 +1,184 @@
+"""Screen the q3-q4 and q4-q9 CZ pulses, only from a reserved Slurm job.
+
+Default mode compiles and dummy-assembles every circuit without hardware access.
+``--run`` additionally requires the matching Slurm reservation and performs
+fresh SSRO before any physical CZ experiment. The result is a screening record,
+not an independent CZ fidelity estimate.
+"""
+
+import argparse
+import json
+import os
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+from qibo import Circuit, gates
+import qibo
+
+from qblox_backend.calibration import calibrate_readout, stable_readout_session
+from qblox_backend.calibration.acquisition import capture_circuit
+from qblox_backend.calibration.readout import assess_verification, reference_circuit
+
+
+ROOT = Path(__file__).resolve().parents[1]
+CONFIG = ROOT / "configs/qibolab"
+PLACEMENT = ("q3", "q4", "q9")
+PAIRS = ((0, 1), (1, 2))
+SHOTS = 1000
+
+
+def branch_guard():
+    branch = subprocess.check_output(
+        ["git", "-C", str(ROOT), "branch", "--show-current"], text=True
+    ).strip()
+    if branch != "eo-2qgates-paul-calibration":
+        raise RuntimeError(f"Expected sinq9 feature branch; found {branch!r}")
+    if Path(sys.prefix).name != ".venv_2qgates":
+        raise RuntimeError("Run with the dedicated .venv_2qgates/bin/python")
+
+
+def slurm_guard():
+    job_id = os.environ.get("SLURM_JOB_ID", "")
+    reservation = os.environ.get("SINQ9_RESERVATION", "")
+    if not job_id.isdecimal() or not re.fullmatch(r"[A-Za-z0-9_.-]+", reservation):
+        raise RuntimeError("Hardware mode needs a Slurm job and SINQ9_RESERVATION")
+    job = subprocess.check_output(["scontrol", "show", "job", "-o", job_id], text=True)
+    fields = set(job.split())
+    if (f"Reservation={reservation}" not in fields
+            and f"ReservationName={reservation}" not in fields) or "NodeList=nqch-login" not in fields:
+        raise RuntimeError("Slurm job is not reserved on nqch-login")
+    jobs = subprocess.check_output(
+        ["squeue", "-h", "-w", "nqch-login", "-t", "R", "-o", "%i"], text=True
+    ).split()
+    if jobs != [job_id]:
+        raise RuntimeError(f"Unexpected concurrent Slurm jobs on nqch-login: {jobs}")
+    return job_id, reservation
+
+
+def trial(control, target, prepared_control, use_cz):
+    circuit = Circuit(3)
+    if prepared_control:
+        circuit.add(gates.X(control))
+    circuit.add(gates.H(target))
+    if use_cz:
+        circuit.add(gates.CZ(control, target))
+    circuit.add(gates.H(target))
+    circuit.add(gates.M(control, register_name="control"))
+    circuit.add(gates.M(target, register_name="target"))
+    return circuit
+
+
+def trials():
+    for left, right in PAIRS:
+        for control, target in ((left, right), (right, left)):
+            for prepared_control, use_cz in ((0, True), (1, False), (1, True)):
+                label = f"{PLACEMENT[control]}_to_{PLACEMENT[target]}_c{prepared_control}_{'cz' if use_cz else 'reference'}"
+                yield label, control, target, prepared_control, use_cz, trial(
+                    control, target, prepared_control, use_cz
+                )
+
+
+def save_record(record, job_id):
+    folder = ROOT.parent / "offline_checks"
+    folder.mkdir(exist_ok=True)
+    path = folder / f"sinq9_pair_validation_{job_id}.json"
+    temporary = path.with_suffix(".json.tmp")
+    temporary.write_text(json.dumps(record, indent=2, allow_nan=False) + "\n")
+    temporary.replace(path)
+    print(f"QBLOX_PAIR_RECORD={path}", flush=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--run", action="store_true", help="use reserved hardware")
+    args = parser.parse_args()
+    branch_guard()
+    job_id, reservation = slurm_guard() if args.run else (None, None)
+    qibo.set_backend(
+        "qblox-backend", configuration_path=CONFIG, physical_qubits=PLACEMENT,
+        target="cluster" if args.run else "emulator",
+    )
+    backend = qibo.get_backend()
+    planned = list(trials())
+    for label, _, _, _, _, circuit in planned:
+        backend.prepare_circuit(circuit, nshots=SHOTS, preflight=True)
+        print(f"QBLOX_PAIR_PREFLIGHT={label}", flush=True)
+    if not args.run:
+        print(f"QBLOX_PAIR_OFFLINE_READY={len(planned)}", flush=True)
+        return
+
+    with stable_readout_session(backend):
+        # Each placed qubit must pass fresh reference acquisition and verification.
+        ssro = calibrate_readout(backend)
+        record = {
+            "schema": 1,
+            "purpose": "CZ conditional-phase screening, not gate fidelity",
+            "job_id": job_id,
+            "reservation": reservation,
+            "placement": PLACEMENT,
+            "source_commit": subprocess.check_output(
+                ["git", "-C", str(ROOT), "rev-parse", "HEAD"], text=True
+            ).strip(),
+            "ssro": ssro,
+            "ssro_recheck": {},
+            "trials": [],
+        }
+        save_record(record, job_id)
+        # A different qubit's program can reconfigure shared QRC paths. Confirm
+        # every saved classifier still works after all three have been visited.
+        for logical, physical in enumerate(PLACEMENT):
+            slurm_guard()
+            ground = capture_circuit(reference_circuit(3, logical),
+                                     f"pair_{physical}_ground_recheck",
+                                     backend=backend, shots=1000,
+                                     logical_qubit=logical)
+            excited = capture_circuit(reference_circuit(3, logical, True),
+                                      f"pair_{physical}_x_recheck",
+                                      backend=backend, shots=1000,
+                                      logical_qubit=logical)
+            check = assess_verification(ground, excited,
+                                        ssro[physical]["calibration"])
+            record["ssro_recheck"][physical] = check
+            save_record(record, job_id)
+            print("QBLOX_PAIR_SSRO_RECHECK=" + json.dumps({
+                "physical_qubit": physical,
+                "ground_zero_fraction": check["ground_reference_zero_fraction"],
+                "x_one_fraction": check["x_reference_one_fraction"],
+                "passed": check["passed"],
+            }), flush=True)
+            if not check["passed"]:
+                raise RuntimeError(f"Readout drifted before CZ screening: {physical}")
+        for label, control, target, prepared_control, use_cz, circuit in planned:
+            # Recheck ownership before each hardware execution. A direct connection
+            # from another machine still requires human coordination.
+            slurm_guard()
+            result = circuit(nshots=SHOTS)
+            counts = result.register_frequencies()
+            control_counts = dict(counts["control"])
+            target_counts = dict(counts["target"])
+            observed = {
+                "label": label,
+                "control": PLACEMENT[control],
+                "target": PLACEMENT[target],
+                "prepared_control": prepared_control,
+                "cz": use_cz,
+                "shots": result.nshots,
+                "control_counts": control_counts,
+                "target_counts": target_counts,
+                "joint_counts": dict(result.joint_frequencies(registers=("control", "target"))),
+                "target_one_fraction": target_counts.get("1", 0) / result.nshots,
+            }
+            record["trials"].append(observed)
+            save_record(record, job_id)
+            print("QBLOX_PAIR_SCREEN=" + json.dumps(observed, allow_nan=False), flush=True)
+            # Screening thresholds only: these are not CZ fidelity estimates.
+            if (prepared_control == 0 and use_cz and observed["target_one_fraction"] > .30
+                    or prepared_control == 1 and not use_cz and observed["target_one_fraction"] > .20
+                    or prepared_control == 1 and use_cz and observed["target_one_fraction"] < .60):
+                raise RuntimeError(f"CZ screening contrast failed for {label}; remaining pulses stopped")
+
+
+if __name__ == "__main__":
+    main()

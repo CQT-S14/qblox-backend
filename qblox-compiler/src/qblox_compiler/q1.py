@@ -472,7 +472,7 @@ def _module_settings(platform: PlatformConfig, slots: set[int]) -> dict[int, dic
                 if not 1 <= len(coefficients) <= 32:
                     raise CodegenError(f"FIR on slot {slot}, port {port} has invalid length")
                 # Qblox SDK requires 32 taps. Trailing zero taps preserve the
-                # shorter impulse response in Paul's source exactly.
+                # shorter impulse response in the pinned source exactly.
                 settings[f"{prefix}_fir_coeffs"] = coefficients + [0.0] * (32 - len(coefficients))
             for n, exp in enumerate(exps):
                 settings[f"{prefix}_exp{n}_config"] = "enabled"

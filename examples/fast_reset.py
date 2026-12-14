@@ -1,4 +1,4 @@
-"""Two-round fast reset using Paul's pinned sinq9 calibration and fresh SSRO."""
+"""Two-round fast reset using the pinned sinq9 calibration and fresh SSRO."""
 
 import json
 from pathlib import Path

@@ -1,4 +1,4 @@
-"""T teleportation on Paul's candidate q3-q4 pair, with q9 as local reference."""
+"""T teleportation on the candidate q3-q4 pair, with q9 as local reference."""
 
 from pathlib import Path
 import qibo

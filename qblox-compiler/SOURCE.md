@@ -13,6 +13,6 @@ That repository is historical source provenance, not an installation dependency.
 | `src/qibo_qrc/simulate.py` | `src/qblox_backend/emulator/schedule.py` |
 
 On this branch, the compiler model and scheduler are being reconciled with the
-pinned Paul `sinq9` QiboLab data. See `configs/qibolab/SOURCE.md` for the current
+pinned sinq9 `sinq9` QiboLab data. See `configs/qibolab/SOURCE.md` for the current
 source commit and conversion map. The source-to-generated-program comparison and
 dummy-assembly proof are the next work stage; this document does not claim them.

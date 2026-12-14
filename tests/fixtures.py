@@ -1,4 +1,4 @@
-"""Shared test helpers: pinned Paul configuration and Qibo global-state restoration."""
+"""Shared test helpers: pinned sinq9 configuration and Qibo global-state restoration."""
 
 from collections import Counter
 from pathlib import Path

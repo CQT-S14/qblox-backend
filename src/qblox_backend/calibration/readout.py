@@ -1,6 +1,6 @@
 """Fresh per-qubit single-shot readout calibration before circuit execution.
 
-Two labelled reference acquisitions use the backend's actual Paul-calibrated
+Two labelled reference acquisitions use the backend's actual sinq9-calibrated
 drive/readout path. Actual clouds are fitted because X preparation can fail.
 Source JSON files are never rewritten and no boundary is hard-coded.
 """

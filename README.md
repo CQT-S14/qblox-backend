@@ -1,4 +1,4 @@
-# Qblox backend: Paul sinq9 calibration branch
+# Qblox backend: sinq9 calibration workflow
 
 `eo-2qgates-paul-calibration` is the Qibo-to-QRC backend branch for the pinned
 QiboLab `sinq9` source. It does not load the other calibration workflow. The
@@ -8,14 +8,15 @@ The backend exports Qibo conditional circuits to OpenQASM 3, schedules calibrate
 drive, readout, dual-flux CZ and feedback operations, generates Q1ASM, and can
 either simulate the schedule or execute it through `qblox-instruments`.
 
-## Current development boundary
+## Validated execution boundary
 
 The pinned source mapping, dual-flux waveforms, exact notebook circuits, and
-per-qubit readout reference circuits have passed local compiler and Qblox dummy
-assembly checks. **No hardware run has been made from this branch. Do not select
-`target="cluster"` until the separate hardware-validation stage is approved.**
+per-qubit readout reference circuits passed local compiler and Qblox dummy
+assembly checks. Fast reset, T-gate teleportation, and quantum-state
+teleportation were also run from their notebook cells on reserved hardware.
+The teleportation output distributions remain far from their ideal targets.
 
-Only the `q3-q4` and `q4-q9` candidate CZ sequences identified by Paul are
+Only the `q3-q4` and `q4-q9` candidate CZ sequences in the pinned source are
 enabled. The presence of other CZ entries in the snapshot does not establish
 that those pairs are ready. Five-qubit repetition and seven-qubit surface-code
 circuits still lack the required validated CZ graphs.
@@ -51,14 +52,14 @@ The saved JSON thresholds are initial source values, not a substitute for the
 fresh procedure.
 
 The supplied example runners call this routine whenever `target="cluster"`.
-They currently default to schedule emulation. The editable Qblox notebooks
-use `.venv_2qgates` and `configs/qibolab`, and their submission cells remain
-disabled until hardware validation is complete.
+They default to schedule emulation. The editable Qblox notebooks use
+`.venv_2qgates` and `configs/qibolab`. Fast reset and the two teleportation
+submit cells are enabled for reserved research runs. Repetition and surface
+code remain blocked pending the required CZ graphs.
 
 The backend requires the CQT-Qibo fork on `eo-qm-backend`, Python 3.12 or 3.13,
 and `qblox-instruments==1.4.1`. The local and server `.venv_2qgates`
 environments are staged. The editable notebooks check the server branch and
-use the server Paul environment explicitly; their submission switch remains
-disabled pending hardware validation. The existing `.venv` belongs to the
+use the server `.venv_2qgates` explicitly. The existing `.venv` belongs to the
 other branch. See [environment.md](environment.md) for the server assembler
 compatibility setup.

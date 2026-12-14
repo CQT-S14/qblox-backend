@@ -34,7 +34,7 @@ class QbloxBackend(NumpyBackend):
                  target="emulator", output_dir=None, seed=None, cluster=None):
         if Path(sys.prefix).name != ".venv_2qgates":
             raise RuntimeError(
-                "Paul calibration branch requires its dedicated .venv_2qgates environment"
+                "sinq9 calibration branch requires its dedicated .venv_2qgates environment"
             )
         if isinstance(physical_qubits, (str, bytes)) or not isinstance(
             physical_qubits, Sequence

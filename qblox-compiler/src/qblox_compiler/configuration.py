@@ -142,7 +142,7 @@ class CZConfig(_Model):
     @model_validator(mode="after")
     def _complete_sequence(self):
         if len(self.components) != 2:
-            raise ValueError("Paul CZ requires its qubit and coupler flux components")
+            raise ValueError("sinq9 CZ requires its qubit and coupler flux components")
         if len({c.flux_line for c in self.components}) != 2:
             raise ValueError("CZ components must use distinct flux lines")
         if len({c.duration for c in self.components}) != 1:

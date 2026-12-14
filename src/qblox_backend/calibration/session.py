@@ -6,7 +6,7 @@ from .acquisition import SessionCaptureReadout
 
 
 @contextmanager
-def paul_readout_session(backend):
+def stable_readout_session(backend):
     """Reset once, then keep a consistent IQ reference until the session ends.
 
     Call ``calibrate_readout(backend)`` inside this context, then execute the
@@ -14,9 +14,9 @@ def paul_readout_session(backend):
     exclusively for the entire context.
     """
     if backend.target != "cluster":
-        raise ValueError("A Paul readout session requires target=cluster")
+        raise ValueError("A sinq9 readout session requires target=cluster")
     if isinstance(backend._runner, SessionCaptureReadout):
-        raise RuntimeError("A Paul readout session is already active")
+        raise RuntimeError("A sinq9 readout session is already active")
     previous = backend._runner
     backend._verified_readout.clear()
     session = SessionCaptureReadout(backend.configuration)

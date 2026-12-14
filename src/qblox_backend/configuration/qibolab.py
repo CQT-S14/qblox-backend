@@ -1,7 +1,7 @@
 """Convert the pinned sinq9 QiboLab data to this branch's QRC configuration.
 
 The source platform.py is parsed as data, never imported or executed. Only the two
-CZ pairs Paul identified as candidates are enabled; the other entries in the source
+Two candidate CZ pairs are enabled; the other entries in the source
 file are retained for provenance, not treated as validated gates.
 """
 
@@ -21,7 +21,7 @@ SOURCE_HASHES = {
     "calibration.json": "383b8fbe587365902c1764bd0fc8b01298fb10d4818223e4c7fc5aef8d4ced3c",
 }
 ENABLED_CZ_PAIRS = ("q3-q4", "q4-q9")
-QCM_OFFSET_SCALE = 2.5  # Paul's installed QiboLab QCM_NORMALIZED_DC_OFFSET_TO_VOLTS
+QCM_OFFSET_SCALE = 2.5  # Source QiboLab QCM_NORMALIZED_DC_OFFSET_TO_VOLTS
 FILTER_DELAY_NS = 340  # QiboLab qblox.utils.time_of_flights
 
 
@@ -101,7 +101,7 @@ def load_qibolab(directory: Path) -> PlatformConfig:
     for name, expected in SOURCE_HASHES.items():
         actual = hashlib.sha256((source / name).read_bytes()).hexdigest()
         if actual != expected:
-            raise ValueError(f"Paul sinq9 snapshot changed: {name}; reconcile and pin a new source commit")
+            raise ValueError(f"Pinned sinq9 snapshot changed: {name}; reconcile and pin a new source commit")
     parameters = json.loads((source / "parameters.json").read_text())
     layout = _literal_assignments(source / "platform.py")
     configs = parameters["configs"]
@@ -130,7 +130,7 @@ def load_qibolab(directory: Path) -> PlatformConfig:
                 drive_ports[name] = (int(slot), int(port))
                 lo_key = f"qrc{slot}/out{int(port) - 1}"
                 module["outputs"][int(port)] = {"lo_frequency": configs[lo_key]["frequency"], "attenuation": -configs[lo_key]["power"]}
-                # Paul's installed QiboLab leaves QRC drive filters bypassed.
+                # The source QiboLab setup leaves QRC drive filters bypassed.
                 # Enabling all five delay-compensation stages shifts the drive
                 # pulse relative to readout and spoils the calibrated X gates.
 

@@ -1,4 +1,4 @@
-"""Repetition circuit retained for when Paul validates a five-qubit CZ chain."""
+"""Repetition circuit retained for when sinq9 validates a five-qubit CZ chain."""
 
 from qibo import Circuit, gates
 
@@ -30,7 +30,7 @@ def repetition_code():
 
 
 def main():
-    raise RuntimeError("Paul has not identified a validated four-CZ five-qubit chain")
+    raise RuntimeError("No validated four-CZ five-qubit chain is configured")
 
 
 if __name__ == "__main__":

@@ -1,4 +1,4 @@
-# Paul sinq9 calibration source
+# Pinned sinq9 calibration source
 
 This directory contains a byte-for-byte copy of `sinq9/platform.py`,
 `sinq9/parameters.json`, and `sinq9/calibration.json` from
@@ -18,7 +18,7 @@ follow a live server path, or silently update the snapshot.
 The loader in `src/qblox_backend/configuration/qibolab.py` maps the source data
 without invoking QiboLab:
 
-| Paul source | Backend meaning |
+| sinq9 source | Backend meaning |
 | --- | --- |
 | `platform.py` `QRC` / `FLUX_LINES` | QRC drive/readout and QCM qubit/coupler physical ports |
 | `configs/qrc*/out*` | QRC LO frequencies and attenuation |
@@ -27,7 +27,7 @@ without invoking QiboLab:
 | `native_gates.single_qubit.*.MZ` and acquisition config | Probe amplitude/length, integration, readout NCO, saved rotation/threshold and flight time |
 | `native_gates.two_qubit.*.CZ` | Two simultaneous flux waveforms with exact 10/40/10 ns samples and virtual-Z corrections |
 
-Paul's installed QiboLab scales DC offsets by `2.5` before setting QCM outputs. Its
+The source QiboLab setup scales DC offsets by `2.5` before setting QCM outputs. Its
 Qblox path adds 340 ns for predistortion compensation to each acquisition delay;
 the pinned source has 324 ns, so this model uses 664 ns. The 10 ns quiet CZ
 intervals cannot each be a separate 4 ns-grid Q1 instruction. They are retained
@@ -46,7 +46,7 @@ Without that alignment, the two target rotations and readout started before
 the CZ flux pulse reached the device; reserved q3–q4 screening showed no
 conditional contrast. A controlled 280 ns test restored it.
 
-Paul recommended **q3-q4-q9** for a trial. The snapshot has five CZ sequences,
+The trial placement is **q3-q4-q9**. The snapshot has five CZ sequences,
 but only `q3-q4` and `q4-q9` are enabled in this branch. The calibration JSON has
 no CZ-fidelity record for both of these pairs, and the source commit is labelled
 `feat: tq trial`; the JSON is not evidence of validated conditional execution.
@@ -57,8 +57,7 @@ excluded from the runnable platform model.
 Local tests compare dual-flux waveforms and phase-correction values with the
 pinned source and dummy-assemble the runnable notebook circuits. These tests
 cannot establish physical CZ fidelity, analog filter response, or feedback
-latency. Those require the separately approved hardware-validation stage under
-a reservation. The source's `q2/flux: -3` channel delay is preserved in
+latency. Those require hardware characterization under a reservation. The source's `q2/flux: -3` channel delay is preserved in
 `platform.py` but not applied: none of the enabled CZs uses q2 flux, and q2
 fast reset contains no flux pulse. Extending the allowed CZ set requires an
 explicit delay reconciliation where applicable.
