@@ -56,7 +56,9 @@ use `.venv_2qgates` and `configs/qibolab`, and their submission cells remain
 disabled until hardware validation is complete.
 
 The backend requires the CQT-Qibo fork on `eo-qm-backend`, Python 3.12 or 3.13,
-and `qblox-instruments==1.4.1`. The local `.venv_2qgates` was created for
-offline proof. A server `.venv_2qgates` and branch-checked notebook launch
-path belong to the later server-staging stage. The existing `.venv` belongs to
-the other branch.
+and `qblox-instruments==1.4.1`. The local and server `.venv_2qgates`
+environments are staged. The editable notebooks check the server branch and
+use the server Paul environment explicitly; their submission switch remains
+disabled pending hardware validation. The existing `.venv` belongs to the
+other branch. See [environment.md](environment.md) for the server assembler
+compatibility setup.
