@@ -27,7 +27,7 @@ without invoking QiboLab:
 | `native_gates.single_qubit.*.MZ` and acquisition config | Probe amplitude/length, integration, readout NCO, saved rotation/threshold and flight time |
 | `native_gates.two_qubit.*.CZ` | Two simultaneous flux waveforms with exact 10/40/10 ns samples and virtual-Z corrections |
 
-QiboLab scales DC offsets by `2.5 / sqrt(2)` before setting QCM outputs. Its
+Paul's installed QiboLab scales DC offsets by `2.5` before setting QCM outputs. Its
 Qblox path adds 340 ns for predistortion compensation to each acquisition delay;
 the pinned source has 324 ns, so this model uses 664 ns. The 10 ns quiet CZ
 intervals cannot each be a separate 4 ns-grid Q1 instruction. They are retained
@@ -37,6 +37,14 @@ corresponding vendor module parameters. FIR arrays shorter than the SDK's
 required 32 taps are padded with trailing zeros, preserving their impulse
 response. Only settings available on QRC sequencers are submitted to those
 modules.
+
+For circuits with both QRC drive/readout and QCM flux pulses, installed
+QiboLab aligns their physical output paths. The QRC path is 170 ns; the QCM
+path is 110 ns plus 340 ns of filter delay. This branch therefore delays QRC
+shot operations by **280 ns** and pads QCM shot tails by the same amount.
+Without that alignment, the two target rotations and readout started before
+the CZ flux pulse reached the device; reserved q3–q4 screening showed no
+conditional contrast. A controlled 280 ns test restored it.
 
 Paul recommended **q3-q4-q9** for a trial. The snapshot has five CZ sequences,
 but only `q3-q4` and `q4-q9` are enabled in this branch. The calibration JSON has

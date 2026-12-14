@@ -158,6 +158,9 @@ class CZConfig(_Model):
 class TimingConfig(_Model):
     relaxation_time: int = 200_000
     """Idle time at the end of every shot."""
+    qrc_qcm_output_alignment: int = 0
+    """Delay QRC shot operations relative to QCM flux operations when both
+    are active. Compensates their different physical output-path latencies."""
     feedback_latency: int = 348
     """Time from the end of an integration to the availability of its thresholded
     result at every sequencer: input latency (109 ns), alignment to the 28 ns trigger
@@ -168,7 +171,8 @@ class TimingConfig(_Model):
     trigger_spacing: int = 252
     """Minimum time between two triggers on the network (one at a time)."""
 
-    @field_validator("relaxation_time", "feedback_latency", "trigger_spacing")
+    @field_validator("relaxation_time", "feedback_latency", "trigger_spacing",
+                     "qrc_qcm_output_alignment")
     @classmethod
     def _grid(cls, v):
         return _on_grid(v)

@@ -202,5 +202,10 @@ def load_qibolab(directory: Path) -> PlatformConfig:
         "name": "cluster0", "address": os.environ.get("QRC_CLUSTER_IP", layout["DEFAULT_ADDRESS"]),
         "modules": modules, "qubits": qubits,
         "flux_lines": {name: {"slot": slot, "port": port} for name, (slot, port) in flux_ports.items()},
-        "cz": cz, "timing": {"relaxation_time": _integer_ns(parameters["settings"]["relaxation_time"], "relaxation_time")},
+        "cz": cz, "timing": {
+            "relaxation_time": _integer_ns(parameters["settings"]["relaxation_time"], "relaxation_time"),
+            # Installed QiboLab aligns QRC (170 ns output latency) with QCM
+            # flux (110 ns path plus 340 ns filter delay): 450 - 170 = 280 ns.
+            "qrc_qcm_output_alignment": 280,
+        },
     })

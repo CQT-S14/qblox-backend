@@ -332,7 +332,8 @@ def _emit_block(w: _Writer, block: Block, r: Resource, ctx: _Context) -> None:
     w.emit(f"set_cond 0, 0, 0, {GRID}", "end if")
 
 
-def _program(r: Resource, ctx: _Context, nshots: int) -> str:
+def _program(r: Resource, ctx: _Context, nshots: int,
+             output_alignment: int = 0) -> str:
     sched, timing = ctx.schedule, ctx.platform.timing
     receiver = r in sched.receivers
     w = _Writer()
@@ -348,6 +349,9 @@ def _program(r: Resource, ctx: _Context, nshots: int) -> str:
     w.emit("reset_ph")
     w.rt("upd_param", duration=GRID)
     w.rt("latch_rst" if receiver else "wait", duration=GRID)
+    if output_alignment and r[0] != "flux":
+        w.rt("wait", duration=output_alignment,
+             comment="align QRC output with QCM flux")
     w.time = 0  # schedule time
     items: list[tuple[int, TimedOp | Block]] = [
         (op.start, op) for op in sched.ops if op.resource == r
@@ -359,6 +363,9 @@ def _program(r: Resource, ctx: _Context, nshots: int) -> str:
             _emit_op(w, item, ctx)
     w.until(sched.duration)
     w.wait(timing.relaxation_time, "relaxation")
+    if output_alignment and r[0] == "flux":
+        w.rt("wait", duration=output_alignment,
+             comment="match aligned QRC shot period")
     w.emit("add R1, 1, R1")
     w.emit("loop R0, @shot")
     w.emit("stop")
@@ -491,12 +498,14 @@ def generate(
 ) -> CompiledProgram:
     """Generate the sequencer programs and settings of ``schedule``."""
     resources = schedule.resources()
+    output_alignment = (platform.timing.qrc_qcm_output_alignment
+                        if any(r[0] == "flux" for r in resources) else 0)
     allocation = allocate(platform, resources)
     sequencers = []
     readout = {}
     for r in sorted(resources):
         ctx = _Context(platform, schedule, nshots)
-        program = _program(r, ctx, nshots)
+        program = _program(r, ctx, nshots, output_alignment)
         ctx.waveforms.check(r)
         slot, conn = _connection(platform, r)
         if r[0] == "readout":
@@ -522,6 +531,7 @@ def generate(
         nshots=nshots,
         sequencers=sequencers,
         modules=_module_settings(platform, slots),
-        shot_duration=PREAMBLE + schedule.duration + platform.timing.relaxation_time,
+        shot_duration=PREAMBLE + schedule.duration + platform.timing.relaxation_time
+                      + output_alignment,
         readout=readout,
     )

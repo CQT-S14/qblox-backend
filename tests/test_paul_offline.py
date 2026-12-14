@@ -108,6 +108,30 @@ def test_dual_flux_waveforms_match_source():
                        for waveform in sequencer.waveforms.values())
 
 
+def test_qrc_qcm_output_alignment_for_paul_cz_only():
+    """A CZ must wait for QCM flux latency; q2-only readout needs no shift."""
+    backend = QbloxBackend(configuration_path=CONFIG, physical_qubits=("q3", "q4"))
+    assert backend.configuration.timing.qrc_qcm_output_alignment == 280
+    circuit = Circuit(2)
+    circuit.add(gates.H(1))
+    circuit.add(gates.CZ(0, 1))
+    circuit.add(gates.H(1))
+    circuit.add(gates.M(0, 1))
+    prepared = backend.prepare_circuit(circuit, nshots=10)
+    assert prepared.preflight is not None
+    for seq in prepared.compiled.sequencers:
+        if seq.resource[0] == "flux":
+            assert "wait 280" in seq.program
+            assert "match aligned QRC shot period" in seq.program
+        else:
+            assert "wait 280" in seq.program
+            assert "align QRC output with QCM flux" in seq.program
+    single = QbloxBackend(configuration_path=CONFIG, physical_qubits=("q2",))
+    reference = single.prepare_circuit(reference_circuit(1, 0), nshots=10)
+    assert all("align QRC output with QCM flux" not in seq.program
+               for seq in reference.compiled.sequencers)
+
+
 def test_cz_virtual_z_advances_post_gate_drive_phase_like_qibolab():
     backend = QbloxBackend(configuration_path=CONFIG, physical_qubits=("q3", "q4"))
     circuit = Circuit(2)
@@ -180,7 +204,8 @@ def test_only_paul_runtime_can_be_submitted_from_qblox_notebooks():
         book = json.loads((NOTEBOOKS / filename).read_text())
         sources = ["".join(cell["source"]) for cell in book["cells"]]
         transport = next(source for source in sources if source.startswith("# SSH / Slurm transport."))
-        assert 'PAUL_HARDWARE_VALIDATED = False' in transport
+        expected = 'True' if filename == "Qblox-backend_FastReset.ipynb" else 'False'
+        assert f'PAUL_HARDWARE_VALIDATED = {expected}' in transport
         assert 'if not PAUL_HARDWARE_VALIDATED:' in transport
         assert 'branch --show-current' in transport
         assert 'branch != "eo-2qgates-paul-calibration"' in transport
