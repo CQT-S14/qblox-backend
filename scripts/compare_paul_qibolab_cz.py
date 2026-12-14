@@ -49,19 +49,25 @@ def main():
     center0, center1 = iq["ground"].mean(0), iq["x"].mean(0)
     axis = center1 - center0
     distance = np.linalg.norm(axis)
-    if distance < 5:
-        raise RuntimeError("QiboLab reference centers did not separate")
+    if distance <= 0:
+        raise RuntimeError("QiboLab reference centers coincide")
     axis /= distance
+    spread = np.sqrt(sum(np.var(iq[name] @ axis, ddof=1)
+                         for name in ("ground", "x")) / 2)
+    separation_sigma = float(distance / spread)
     boundary = (center0 + center1) @ axis / 2
     summary = {label: {"mean_iq": data.mean(0).tolist(),
                        "excited_fraction": float(np.mean(data @ axis > boundary))}
                for label, data in iq.items()}
+    summary["reference_separation_sigma"] = separation_sigma
     print("PAUL_QIBOLAB_CZ_RESULT=" + json.dumps(summary, allow_nan=False), flush=True)
     path = ROOT.parent / "offline_checks" / f"paul_qibolab_cz_{job_id}.json"
     path.write_text(json.dumps({"job_id": job_id, "summary": summary,
                                 "iq": {label: data.tolist() for label, data in iq.items()}},
                                allow_nan=False) + "\n")
     print(f"PAUL_QIBOLAB_CZ_RECORD={path}", flush=True)
+    if separation_sigma < 3.5:
+        raise RuntimeError("QiboLab reference clouds did not separate enough to label CZ outcomes")
 
 
 if __name__ == "__main__":
