@@ -2,12 +2,37 @@
 
 import argparse
 import json
+from collections import Counter
 
 import qibo
 from qibo import Circuit, gates
+from qblox_compiler import q1, qasm
+from qblox_compiler.schedule import schedule
 
 from qblox_backend.calibration import calibrate_readout, paul_readout_session
+from qblox_backend.pipeline import _preflight
 from validate_paul_pairs import ROOT, branch_guard, slurm_guard
+
+
+BARRIER_QASM = """OPENQASM 3.0;
+include "stdgates.inc";
+qubit[2] q;
+bit feedback;
+bit target;
+h q[0];
+h q[1];
+feedback = measure q[1];
+barrier q[0], q[1];
+rz(0.001) q[0];
+h q[0];
+target = measure q[0];
+"""
+
+
+def barrier_program(backend):
+    parsed = qasm.parse(BARRIER_QASM)
+    scheduled = schedule(backend.configuration, parsed, list(backend.physical_qubits))
+    return q1.generate(backend.configuration, scheduled, 1000)
 
 
 def short_ramsey():
@@ -46,6 +71,7 @@ def main():
     circuits = (("short", short_ramsey()), ("feedback_wait", feedback_wait_ramsey()))
     for _, c in circuits:
         backend.prepare_circuit(c, nshots=1000, preflight=True)
+    _preflight(backend.configuration, barrier_program(backend))
     if not args.run:
         print("PAUL_RAMSEY_OFFLINE_READY", flush=True)
         return
@@ -62,6 +88,20 @@ def main():
                 payload["joint_counts"] = dict(result.joint_frequencies(
                     registers=("feedback", "target")))
             print("PAUL_RAMSEY_RESULT=" + json.dumps(payload), flush=True)
+        slurm_guard()
+        compiled = barrier_program(backend)
+        result = backend._runner.execute(compiled)
+        columns = {event.bit: index for index, event in enumerate(compiled.schedule.events)}
+        feedback = result.events[:, columns[("feedback", 0)]]
+        target = result.events[:, columns[("target", 0)]]
+        if set(feedback) - {0, 1} or set(target) - {0, 1}:
+            raise RuntimeError("Invalid thresholded bits in barrier control")
+        joint = Counter(f"{f} {t}" for f, t in zip(feedback, target))
+        print("PAUL_RAMSEY_RESULT=" + json.dumps({
+            "label": "measurement_barrier", "shots": len(target),
+            "target_one_fraction": float(target.mean()),
+            "joint_counts": dict(joint),
+        }), flush=True)
 
 
 if __name__ == "__main__":
