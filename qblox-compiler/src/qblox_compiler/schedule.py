@@ -466,7 +466,13 @@ class Scheduler:
     def _gate(self, g: ir.Gate) -> None:
         names = [self.names[q] for q in g.qubits]
         if g.name != "cz":
-            self._apply_1q(self.pending, names[0], gates.matrix(g))
+            unitary = gates.matrix(g)
+            # Preserve a preceding calibrated rotation before a virtual-Z
+            # gate. Folding H followed by T into one Euler angle requests an
+            # uncalibrated pi/4 drive pulse.
+            if abs(unitary[0, 1]) < EPS and abs(unitary[1, 0]) < EPS:
+                self._flush(names[0])
+            self._apply_1q(self.pending, names[0], unitary)
             return
         a, b = names
         cz = self.platform.cz_for(a, b)
@@ -493,7 +499,9 @@ class Scheduler:
         for n in involved:
             self.cursor[n] = end
         for q, c in corrections.items():
-            self.frame[q] += c  # virtual Z correction
+            # QiboLab VirtualZ(+c) advances the QRC pulse phase by +c.
+            # The logical frame has the opposite sign to that physical phase.
+            self.frame[q] -= c
 
     def _resource_free(self, r: Role) -> int:
         return self.flux_free[r[1]] if r[0] == "flux" else self.cursor[r[1]]
@@ -728,7 +736,7 @@ class Scheduler:
             for n in involved:
                 local[n] = t + cz.duration
             for q, c in corrections.items():
-                self._apply_1q(pending, q, gates.rz(c))
+                self._apply_1q(pending, q, gates.rz(-c))
         for name in list(pending):
             flush(name)
         if not ops:

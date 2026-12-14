@@ -61,7 +61,10 @@ def _cz_sequence(pair, operations):
     for channel, event in operations:
         channels.setdefault(channel, []).append(event)
     a, b = pair.split("-")
-    flux_channels = [f"{b}/flux", f"coupler_tc{a[1:]}_{b[1:]}/flux"]
+    # The two enabled sequences use different qubit flux legs. Keep this
+    # explicit: inferring the leg from pair order misroutes q4-q9 to q9.
+    qubit_flux_leg = {"q3-q4": "q4", "q4-q9": "q4"}[pair]
+    flux_channels = [f"{qubit_flux_leg}/flux", f"coupler_tc{a[1:]}_{b[1:]}/flux"]
     drive_channels = [f"{a}/drive", f"{b}/drive"]
     if set(channels) != set(flux_channels + drive_channels):
         raise ValueError(f"{pair}: CZ channels differ from the pinned qubit/coupler layout")
@@ -143,9 +146,17 @@ def load_qibolab(directory: Path) -> PlatformConfig:
             module["output_filters"][int(port)] = dc["filters"]
             module["delay_compensation_ports"].append(int(port))
 
-    names = set(native["single_qubit"])
-    if names != set(drive_ports) or names != set(readout_ports):
+    source_names = set(native["single_qubit"])
+    if source_names != set(drive_ports) or source_names != set(readout_ports):
         raise ValueError("QiboLab source has incomplete qubit drive/readout mapping")
+    # q10 has a wired channel but no calibrated RX90 in the pinned source.
+    # Do not invent a half-pi pulse or expose q10 as a runnable qubit.
+    incomplete = {name for name in source_names
+                  if any(native["single_qubit"][name].get(gate) is None
+                         for gate in ("RX", "RX90", "MZ"))}
+    if incomplete != {"q10"}:
+        raise ValueError(f"Unexpected incomplete single-qubit calibrations: {sorted(incomplete)}")
+    names = source_names - incomplete
     qubits = {}
     for name in sorted(names):
         gates = native["single_qubit"][name]

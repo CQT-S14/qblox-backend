@@ -10,10 +10,10 @@ either simulate the schedule or execute it through `qblox-instruments`.
 
 ## Current development boundary
 
-The source conversion, compiler support and multi-qubit fresh readout calibration
-are implemented but unverified. **No generated programs have yet been compared or dummy
-assembled against Paul's source, and no hardware run has been made from this
-branch. Do not select `target="cluster"` until those later stages are completed.**
+The pinned source mapping, dual-flux waveforms, exact notebook circuits, and
+per-qubit readout reference circuits have passed local compiler and Qblox dummy
+assembly checks. **No hardware run has been made from this branch. Do not select
+`target="cluster"` until the separate hardware-validation stage is approved.**
 
 Only the `q3-q4` and `q4-q9` candidate CZ sequences identified by Paul are
 enabled. The presence of other CZ entries in the snapshot does not establish
@@ -51,11 +51,12 @@ The saved JSON thresholds are initial source values, not a substitute for the
 fresh procedure.
 
 The supplied example runners call this routine whenever `target="cluster"`.
-They currently default to schedule emulation while the new path awaits the
-separate offline proof and hardware-validation stages.
+They currently default to schedule emulation. The editable Qblox notebooks
+use `.venv_2qgates` and `configs/qibolab`, and their submission cells remain
+disabled until hardware validation is complete.
 
 The backend requires the CQT-Qibo fork on `eo-qm-backend`, Python 3.12 or 3.13,
-and `qblox-instruments==1.4.1`. A local `.venv_2qgates` is needed for the next
-offline-proof stage; a server `.venv_2qgates` and branch-checked notebook launch
+and `qblox-instruments==1.4.1`. The local `.venv_2qgates` was created for
+offline proof. A server `.venv_2qgates` and branch-checked notebook launch
 path belong to the later server-staging stage. The existing `.venv` belongs to
 the other branch.

@@ -39,10 +39,10 @@ class ConfigurationTests(unittest.TestCase):
             load_platform(Path(folder))
 
     def test_platform_file_is_read_only(self):
-        names = ("dut_config_garnet.yaml", "hw_config_garnet.json")
-        before = {name: (PLATFORM / name).read_bytes() for name in names}
+        names = ("platform.py", "parameters.json", "calibration.json")
+        before = {name: (PLATFORM / "source" / name).read_bytes() for name in names}
         backend(("q2", "q1"))
-        self.assertEqual({name: (PLATFORM / name).read_bytes() for name in names}, before)
+        self.assertEqual({name: (PLATFORM / "source" / name).read_bytes() for name in names}, before)
 
 
 class ConstructionTests(RestoreGlobal, unittest.TestCase):
@@ -69,7 +69,7 @@ class ConstructionTests(RestoreGlobal, unittest.TestCase):
         instance = backend(("q1", "q2"))
         self.assertEqual(instance.name, "qblox-backend")
         self.assertEqual(instance.physical_qubits, ("q1", "q2"))
-        self.assertEqual(set(instance.qubits), {"q1", "q2", "q3", "q4", "q5", "q6", "q7", "q9", "q10"})
+        self.assertEqual(set(instance.qubits), {"q1", "q2", "q3", "q4", "q5", "q6", "q7", "q9"})
         self.assertTrue(instance.supports_circuit_control_flow)
         self.assertTrue(instance.handles_circuit_transpilation)
         self.assertEqual(instance.target, "emulator")

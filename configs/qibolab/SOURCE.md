@@ -33,17 +33,24 @@ the pinned source has 324 ns, so this model uses 664 ns. The 10 ns quiet CZ
 intervals cannot each be a separate 4 ns-grid Q1 instruction. They are retained
 as zero-valued waveform samples around the 40 ns pulse, yielding a 60 ns `play`
 on each flux sequencer. QiboLab's output filter settings are translated to the
-corresponding vendor module parameters.
+corresponding vendor module parameters. FIR arrays shorter than the SDK's
+required 32 taps are padded with trailing zeros, preserving their impulse
+response. Only settings available on QRC sequencers are submitted to those
+modules.
 
 Paul recommended **q3-q4-q9** for a trial. The snapshot has five CZ sequences,
 but only `q3-q4` and `q4-q9` are enabled in this branch. The calibration JSON has
 no CZ-fidelity record for both of these pairs, and the source commit is labelled
 `feat: tq trial`; the JSON is not evidence of validated conditional execution.
+Both enabled CZs use the **q4 flux leg** alongside their respective coupler
+line. The source also wires q10, but has no `RX90` calibration for it; q10 is
+excluded from the runnable platform model.
 
-Remaining proof belongs to the next work stage: compare compiled waveforms,
-virtual-Z sign, filter/module settings and feedback timing with the QiboLab
-semantics; dummy-assemble the exact circuits; then validate on hardware under a
-reservation. The source's `q2/flux: -3` channel delay is preserved in
+Local tests compare dual-flux waveforms and phase-correction values with the
+pinned source and dummy-assemble the runnable notebook circuits. These tests
+cannot establish physical CZ fidelity, analog filter response, or feedback
+latency. Those require the separately approved hardware-validation stage under
+a reservation. The source's `q2/flux: -3` channel delay is preserved in
 `platform.py` but not applied: none of the enabled CZs uses q2 flux, and q2
 fast reset contains no flux pulse. Extending the allowed CZ set requires an
 explicit delay reconciliation where applicable.

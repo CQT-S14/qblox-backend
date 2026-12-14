@@ -389,19 +389,12 @@ def _sequencer_settings(r: Resource, ctx: _Context) -> dict[str, Any]:
         "marker_ovr_value": 15,
     }
     if kind == "drive":
-        settings["mod_en_awg"] = True
-        settings["mixer_corr_gain_ratio"] = 1.0
-        settings["mixer_corr_phase_offset_degree"] = 0.0
         lo = platform.modules[q.drive.slot].outputs[q.drive.port].lo_frequency
         settings["nco_freq"] = _check_frequency(
             q.drive.frequency - lo, f"drive of {name}"
         )
     elif kind == "readout":
         ro = q.readout
-        settings["mod_en_awg"] = True
-        settings["demod_en_acq"] = True
-        settings["mixer_corr_gain_ratio"] = 1.0
-        settings["mixer_corr_phase_offset_degree"] = 0.0
         lo = platform.modules[ro.slot].outputs[ro.port].lo_frequency
         settings |= {
             "nco_freq": _check_frequency(ro.frequency - lo, f"readout of {name}"),
@@ -420,7 +413,8 @@ def _sequencer_settings(r: Resource, ctx: _Context) -> dict[str, Any]:
                 "thresholded_acq_trigger_invert": False,
             }
     else:
-        settings["mod_en_awg"] = False
+        # QCM flux sequencers are baseband; their SDK has no mod_en_awg parameter.
+        pass
     if r in sched.receivers:
         inversions = sched.inversions.get(r, {})
         for address in sched.addresses.values():
@@ -467,7 +461,12 @@ def _module_settings(platform: PlatformConfig, slots: set[int]) -> dict[int, dic
                 raise CodegenError(f"Unsupported QiboLab filter stack on slot {slot}, port {port}")
             if firs:
                 settings[f"{prefix}_fir_config"] = "enabled"
-                settings[f"{prefix}_fir_coeffs"] = firs[0]["coefficients"]
+                coefficients = firs[0]["coefficients"]
+                if not 1 <= len(coefficients) <= 32:
+                    raise CodegenError(f"FIR on slot {slot}, port {port} has invalid length")
+                # Qblox SDK requires 32 taps. Trailing zero taps preserve the
+                # shorter impulse response in Paul's source exactly.
+                settings[f"{prefix}_fir_coeffs"] = coefficients + [0.0] * (32 - len(coefficients))
             for n, exp in enumerate(exps):
                 settings[f"{prefix}_exp{n}_config"] = "enabled"
                 settings[f"{prefix}_exp{n}_amplitude"] = exp["amplitude"]
