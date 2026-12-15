@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 PLATFORM_DIR = Path("/mnt/scratch/qibolab_platforms_nqch")
 EXPECTED = {
     "platform.py": "cc61d67225944da343dc8203afa14956ea094e1a381bc3e57f69985e63c7ebdd",
-    "parameters.json": "53de7a0b327a06dd87027be6543f0465f69a74bdf514db923a9f9b8f8c643333",
+    "parameters.json": "e003a0eb49475aad793292b0ac1dcc16c0b2029af20ac98a6c2562626de3522e",
     "calibration.json": "383b8fbe587365902c1764bd0fc8b01298fb10d4818223e4c7fc5aef8d4ced3c",
 }
 
@@ -58,7 +58,7 @@ def guard(run):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--qubit", choices=("q2", "q3", "q4"), default="q3")
+    parser.add_argument("--qubit", choices=("q1", "q2", "q3", "q4", "q5", "q6", "q7", "q9"), default="q3")
     parser.add_argument("--pattern", choices=("no_x_x", "no_x_no_x",
                                               "single_x", "single_no_x"),
                         default="no_x_x")
