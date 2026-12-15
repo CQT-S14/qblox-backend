@@ -3,14 +3,14 @@
 This directory contains a byte-for-byte copy of `sinq9/platform.py`,
 `sinq9/parameters.json`, and `sinq9/calibration.json` from
 `https://github.com/qiboteam/qibolab_platforms_nqch`, branch `qblox-demo`,
-commit `5216d5693a7495b53d6b81c32d59921ed9230aa2` (14 December 2026).
+commit `a97df58f85d2012015e715c3a8c359710e31f3f2` (15 December 2026).
 The backend reads the copied files as data. It does not import `platform.py`,
 follow a live server path, or silently update the snapshot.
 
 | Source file | SHA-256 |
 | --- | --- |
 | `source/platform.py` | `cc61d67225944da343dc8203afa14956ea094e1a381bc3e57f69985e63c7ebdd` |
-| `source/parameters.json` | `53de7a0b327a06dd87027be6543f0465f69a74bdf514db923a9f9b8f8c643333` |
+| `source/parameters.json` | `e003a0eb49475aad793292b0ac1dcc16c0b2029af20ac98a6c2562626de3522e` |
 | `source/calibration.json` | `383b8fbe587365902c1764bd0fc8b01298fb10d4818223e4c7fc5aef8d4ced3c` |
 
 ## Reconciliation map
@@ -46,18 +46,22 @@ Without that alignment, the two target rotations and readout started before
 the CZ flux pulse reached the device; reserved q3–q4 screening showed no
 conditional contrast. A controlled 280 ns test restored it.
 
-The trial placement is **q3-q4-q9**. The snapshot has five CZ sequences,
-but only `q3-q4` and `q4-q9` are enabled in this branch. The calibration JSON has
-no CZ-fidelity record for both of these pairs, and the source commit is labelled
-`feat: tq trial`; the JSON is not evidence of validated conditional execution.
-Both enabled CZs use the **q4 flux leg** alongside their respective coupler
-line. The source also wires q10, but has no `RX90` calibration for it; q10 is
-excluded from the runnable platform model.
+The teleportation placement is **q3-q4-q9**. The proposed repetition-code
+placement is **q3-q4-q5-q6-q7**. The snapshot has seven CZ sequences; this branch
+enables the union of those two graphs: `q3-q4`, `q4-q5`, `q5-q6`, `q6-q7`, and
+`q4-q9`. The new commit adds `q5-q6` and `q6-q7`, updates `q4-q5`, and changes
+saved readout thresholds for several qubits. Single-qubit pulse definitions are
+unchanged. The calibration JSON is unchanged and does not establish CZ fidelity
+for the repetition chain. `q3-q4`, `q4-q5`, and `q4-q9` use the q4 flux leg;
+`q5-q6` and `q6-q7` use the q6 flux leg, each alongside its coupler line. The
+source also wires q10, but has no `RX90` calibration for it; q10 is excluded
+from the runnable platform model.
 
 Local tests compare dual-flux waveforms and phase-correction values with the
 pinned source and dummy-assemble the runnable notebook circuits. These tests
 cannot establish physical CZ fidelity, analog filter response, or feedback
-latency. Those require hardware characterization under a reservation. The source's `q2/flux: -3` channel delay is preserved in
+latency. The five-qubit chain needs a reserved hardware screen before the
+repetition notebook is enabled. The source's `q2/flux: -3` channel delay is preserved in
 `platform.py` but not applied: none of the enabled CZs uses q2 flux, and q2
 fast reset contains no flux pulse. Extending the allowed CZ set requires an
 explicit delay reconciliation where applicable.

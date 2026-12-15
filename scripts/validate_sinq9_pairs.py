@@ -26,6 +26,8 @@ ROOT = Path(__file__).resolve().parents[1]
 CONFIG = ROOT / "configs/qibolab"
 PLACEMENT = ("q3", "q4", "q9")
 PAIRS = ((0, 1), (1, 2))
+CHAIN_PLACEMENT = ("q3", "q4", "q5", "q6", "q7")
+CHAIN_PAIRS = ((0, 1), (1, 2), (2, 3), (3, 4))
 SHOTS = 1000
 
 
@@ -57,8 +59,8 @@ def slurm_guard():
     return job_id, reservation
 
 
-def trial(control, target, prepared_control, use_cz):
-    circuit = Circuit(3)
+def trial(control, target, prepared_control, use_cz, nqubits=3):
+    circuit = Circuit(nqubits)
     if prepared_control:
         circuit.add(gates.X(control))
     circuit.add(gates.H(target))
@@ -70,13 +72,13 @@ def trial(control, target, prepared_control, use_cz):
     return circuit
 
 
-def trials():
-    for left, right in PAIRS:
+def trials(placement=PLACEMENT, pairs=PAIRS):
+    for left, right in pairs:
         for control, target in ((left, right), (right, left)):
             for prepared_control, use_cz in ((0, True), (1, False), (1, True)):
-                label = f"{PLACEMENT[control]}_to_{PLACEMENT[target]}_c{prepared_control}_{'cz' if use_cz else 'reference'}"
+                label = f"{placement[control]}_to_{placement[target]}_c{prepared_control}_{'cz' if use_cz else 'reference'}"
                 yield label, control, target, prepared_control, use_cz, trial(
-                    control, target, prepared_control, use_cz
+                    control, target, prepared_control, use_cz, len(placement)
                 )
 
 
@@ -90,18 +92,48 @@ def save_record(record, job_id):
     print(f"QBLOX_PAIR_RECORD={path}", flush=True)
 
 
+def recheck_readout(backend, placement, ssro, record, job_id, stage):
+    field = "ssro_recheck" if stage == "before" else "ssro_final_recheck"
+    for logical, physical in enumerate(placement):
+        slurm_guard()
+        ground = capture_circuit(reference_circuit(len(placement), logical),
+                                 f"pair_{stage}_{physical}_ground_recheck",
+                                 backend=backend, shots=1000,
+                                 logical_qubit=logical)
+        excited = capture_circuit(reference_circuit(len(placement), logical, True),
+                                  f"pair_{stage}_{physical}_x_recheck",
+                                  backend=backend, shots=1000,
+                                  logical_qubit=logical)
+        check = assess_verification(ground, excited, ssro[physical]["calibration"])
+        record[field][physical] = check
+        save_record(record, job_id)
+        print("QBLOX_PAIR_SSRO_RECHECK=" + json.dumps({
+            "stage": stage,
+            "physical_qubit": physical,
+            "ground_zero_fraction": check["ground_reference_zero_fraction"],
+            "x_one_fraction": check["x_reference_one_fraction"],
+            "passed": check["passed"],
+        }), flush=True)
+        if not check["passed"]:
+            raise RuntimeError(f"Readout drifted {stage} CZ screening: {physical}")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run", action="store_true", help="use reserved hardware")
+    parser.add_argument("--graph", choices=("teleportation", "repetition"),
+                        default="teleportation")
     args = parser.parse_args()
     branch_guard()
     job_id, reservation = slurm_guard() if args.run else (None, None)
+    placement, pairs = ((PLACEMENT, PAIRS) if args.graph == "teleportation"
+                        else (CHAIN_PLACEMENT, CHAIN_PAIRS))
     qibo.set_backend(
-        "qblox-backend", configuration_path=CONFIG, physical_qubits=PLACEMENT,
+        "qblox-backend", configuration_path=CONFIG, physical_qubits=placement,
         target="cluster" if args.run else "emulator",
     )
     backend = qibo.get_backend()
-    planned = list(trials())
+    planned = list(trials(placement, pairs))
     for label, _, _, _, _, circuit in planned:
         backend.prepare_circuit(circuit, nshots=SHOTS, preflight=True)
         print(f"QBLOX_PAIR_PREFLIGHT={label}", flush=True)
@@ -117,39 +149,20 @@ def main():
             "purpose": "CZ conditional-phase screening, not gate fidelity",
             "job_id": job_id,
             "reservation": reservation,
-            "placement": PLACEMENT,
+            "graph": args.graph,
+            "placement": placement,
             "source_commit": subprocess.check_output(
                 ["git", "-C", str(ROOT), "rev-parse", "HEAD"], text=True
             ).strip(),
             "ssro": ssro,
             "ssro_recheck": {},
+            "ssro_final_recheck": {},
             "trials": [],
         }
         save_record(record, job_id)
-        # A different qubit's program can reconfigure shared QRC paths. Confirm
-        # every saved classifier still works after all three have been visited.
-        for logical, physical in enumerate(PLACEMENT):
-            slurm_guard()
-            ground = capture_circuit(reference_circuit(3, logical),
-                                     f"pair_{physical}_ground_recheck",
-                                     backend=backend, shots=1000,
-                                     logical_qubit=logical)
-            excited = capture_circuit(reference_circuit(3, logical, True),
-                                      f"pair_{physical}_x_recheck",
-                                      backend=backend, shots=1000,
-                                      logical_qubit=logical)
-            check = assess_verification(ground, excited,
-                                        ssro[physical]["calibration"])
-            record["ssro_recheck"][physical] = check
-            save_record(record, job_id)
-            print("QBLOX_PAIR_SSRO_RECHECK=" + json.dumps({
-                "physical_qubit": physical,
-                "ground_zero_fraction": check["ground_reference_zero_fraction"],
-                "x_one_fraction": check["x_reference_one_fraction"],
-                "passed": check["passed"],
-            }), flush=True)
-            if not check["passed"]:
-                raise RuntimeError(f"Readout drifted before CZ screening: {physical}")
+        # A different qubit's program can reconfigure shared QRC paths. Verify
+        # each saved classifier before and after the full graph screen.
+        recheck_readout(backend, placement, ssro, record, job_id, "before")
         for label, control, target, prepared_control, use_cz, circuit in planned:
             # Recheck ownership before each hardware execution. A direct connection
             # from another machine still requires human coordination.
@@ -160,8 +173,8 @@ def main():
             target_counts = dict(counts["target"])
             observed = {
                 "label": label,
-                "control": PLACEMENT[control],
-                "target": PLACEMENT[target],
+                "control": placement[control],
+                "target": placement[target],
                 "prepared_control": prepared_control,
                 "cz": use_cz,
                 "shots": result.nshots,
@@ -178,6 +191,7 @@ def main():
                     or prepared_control == 1 and not use_cz and observed["target_one_fraction"] > .20
                     or prepared_control == 1 and use_cz and observed["target_one_fraction"] < .60):
                 raise RuntimeError(f"CZ screening contrast failed for {label}; remaining pulses stopped")
+        recheck_readout(backend, placement, ssro, record, job_id, "after")
 
 
 if __name__ == "__main__":

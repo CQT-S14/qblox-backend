@@ -16,10 +16,10 @@ assembly checks. Fast reset, T-gate teleportation, and quantum-state
 teleportation were also run from their notebook cells on reserved hardware.
 The teleportation output distributions remain far from their ideal targets.
 
-Only the `q3-q4` and `q4-q9` candidate CZ sequences in the pinned source are
-enabled. The presence of other CZ entries in the snapshot does not establish
-that those pairs are ready. Five-qubit repetition and seven-qubit surface-code
-circuits still lack the required validated CZ graphs.
+The pinned source enables the candidate `q3-q4-q5-q6-q7` repetition chain as
+well as `q4-q9` for teleportation. The new pairs still need a reserved hardware
+screen before the five-qubit repetition notebook is submitted. Seven-qubit
+surface-code circuits still lack the required CZ graph.
 
 ## Configuration
 
@@ -54,8 +54,9 @@ fresh procedure.
 The supplied example runners call this routine whenever `target="cluster"`.
 They default to schedule emulation. The editable Qblox notebooks use
 `.venv_2qgates` and `configs/qibolab`. Fast reset and the two teleportation
-submit cells are enabled for reserved research runs. Repetition and surface
-code remain blocked pending the required CZ graphs.
+submit cells are enabled for reserved research runs. Repetition remains blocked
+until its newly pinned chain passes hardware screening; surface code lacks its
+required CZ graph.
 
 The backend requires the CQT-Qibo fork on `eo-qm-backend`, Python 3.12 or 3.13,
 and `qblox-instruments==1.4.1`. The local and server `.venv_2qgates`

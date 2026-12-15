@@ -85,5 +85,5 @@ CASES = {
     "fast_reset": Case(fast_reset, ("q2",), ("before_reset", "before_reset2", "after_reset")),
     "t_gate_teleportation": Case(t_gate_teleportation, ("q3", "q4", "q9"), ("feedback", "teleported", "local")),
     "quantum_state_teleportation": Case(quantum_state_teleportation, ("q3", "q4", "q9"), ("feedback_x", "feedback_z", "result")),
-    "repetition_code": Case(repetition_code, ("q1", "q2", "q3", "q4", "q9"), ("syndrome", "result")),
+    "repetition_code": Case(repetition_code, ("q3", "q4", "q5", "q6", "q7"), ("syndrome", "result")),
 }

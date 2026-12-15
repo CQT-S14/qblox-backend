@@ -1,11 +1,13 @@
 # sinq9 CZ hardware screen
 
-`validate_sinq9_pairs.py` checks the proposed `q3-q4-q9` chain. Its default mode
-only compiles and dummy-assembles 12 circuits. The `--run` mode requires a Slurm
-job reserved on `nqch-login` and the dedicated `.venv_2qgates` environment.
-It fits and verifies fresh readout boundaries for q3, q4, and q9 before running
-any CZ circuit. It then measures the conditional action of q3-q4 and q4-q9 in
-both directions, with no-CZ references. It writes partial and final results to
+`validate_sinq9_pairs.py` checks two graphs. The default `--graph teleportation`
+uses q3–q4–q9 and dummy-assembles 12 circuits. `--graph repetition` uses
+q3–q4–q5–q6–q7 and dummy-assembles 24 circuits. The `--run` mode requires a
+Slurm job reserved on `nqch-login` and the dedicated `.venv_2qgates`
+environment. It fits and verifies fresh readout boundaries for every placed
+qubit, then checks each CZ edge in both directions with no-CZ references. It
+rechecks every readout boundary before and after the pair screens. It writes
+partial and final results to
 `test-qblox-backend/offline_checks/sinq9_pair_validation_<jobid>.json`.
 
 The experiment is a **functional screen**, not an independent CZ fidelity
@@ -27,6 +29,9 @@ still free, submit the prepared job:
 cd /mnt/home/nqch-deploy/test-qblox-backend/qblox-backend
 sbatch --parsable --reservation=qblox_sinq9_screen --export=ALL,SINQ9_RESERVATION=qblox_sinq9_screen scripts/validate_sinq9_pairs.sbatch
 ```
+
+For the five-qubit repetition chain, add `SINQ9_GRAPH=repetition` to the
+`--export` list. The Slurm script allows one hour for the larger screen.
 
 The batch script selects `.venv_2qgates` explicitly and checks the feature
 branch. The Python runner checks the reservation and that its job is the only

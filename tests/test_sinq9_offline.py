@@ -41,7 +41,8 @@ def test_source_mapping_and_enabled_pairs():
     assert set(platform.qubits) == {"q1", "q2", "q3", "q4", "q5", "q6", "q7", "q9"}
     assert source["native_gates"]["single_qubit"]["q10"]["RX90"] is None
     assert {frozenset(cz.qubits) for cz in platform.cz} == {
-        frozenset(("q3", "q4")), frozenset(("q4", "q9"))}
+        frozenset(pair) for pair in (("q3", "q4"), ("q4", "q5"),
+                                     ("q5", "q6"), ("q6", "q7"), ("q4", "q9"))}
     for cz in platform.cz:
         pair = "-".join(cz.qubits)
         events = source["native_gates"]["two_qubit"][pair]["CZ"]
@@ -60,7 +61,11 @@ def test_sinq9_runtime_qrc_drive_timing_and_q4_flux_operating_point():
     """Match the settings that restored 0/1/2-X contrast on reserved hardware."""
     platform = load_platform(CONFIG)
     q4_flux = platform.qubits["q4"].flux
+    q6_flux = platform.qubits["q6"].flux
     assert platform.modules[q4_flux.slot].offsets[q4_flux.port] == pytest.approx(0.15)
+    source = json.loads((CONFIG / "source/parameters.json").read_text())
+    assert platform.modules[q6_flux.slot].offsets[q6_flux.port] == pytest.approx(
+        source["configs"]["q6/flux"]["offset"] * 2.5)
     assert all(not module.delay_compensation_ports
                for module in platform.modules.values() if module.kind == "qrc")
     assert platform.modules[q4_flux.slot].output_filters[q4_flux.port]
@@ -80,6 +85,7 @@ def test_sinq9_runtime_qrc_drive_timing_and_q4_flux_operating_point():
     ("Qblox-backend_FastReset.ipynb", "fast_reset_circuit_source", ("q2",), 3),
     ("Qblox-backend_Conditional_Ops.ipynb", "t_gate_circuit_source", ("q3", "q4", "q9"), 3),
     ("Qblox-backend_Conditional_Ops.ipynb", "quantum_circuit_source", ("q3", "q4", "q9"), 3),
+    ("Qblox-backend_Conditional_Ops.ipynb", "repetition_circuit_source", ("q3", "q4", "q5", "q6", "q7"), 5),
 ])
 def test_exact_notebook_circuit_dummy_assembles(filename, label, placement, events):
     if not NOTEBOOKS.is_dir():
@@ -93,13 +99,14 @@ def test_exact_notebook_circuit_dummy_assembles(filename, label, placement, even
 
 
 def test_dual_flux_waveforms_match_source():
-    backend = QbloxBackend(configuration_path=CONFIG, physical_qubits=("q3", "q4", "q9"))
-    circuit = Circuit(3)
-    circuit.add(gates.CZ(0, 1))
-    circuit.add(gates.CZ(1, 2))
-    circuit.add(gates.M(0, 1, 2))
-    prepared = backend.prepare_circuit(circuit, nshots=10)
-    for cz in backend.configuration.cz:
+    pairs = (("q3", "q4"), ("q4", "q5"), ("q5", "q6"), ("q6", "q7"), ("q4", "q9"))
+    for pair in pairs:
+        backend = QbloxBackend(configuration_path=CONFIG, physical_qubits=pair)
+        circuit = Circuit(2)
+        circuit.add(gates.CZ(0, 1))
+        circuit.add(gates.M(0, 1))
+        prepared = backend.prepare_circuit(circuit, nshots=10)
+        cz = backend.configuration.cz_for(*pair)
         for component in cz.components:
             sequencer = next(s for s in prepared.compiled.sequencers
                              if s.resource[:2] == ("flux", component.flux_line))
@@ -132,8 +139,10 @@ def test_qrc_qcm_output_alignment_for_sinq9_cz_only():
                for seq in reference.compiled.sequencers)
 
 
-def test_cz_virtual_z_advances_post_gate_drive_phase_like_qibolab():
-    backend = QbloxBackend(configuration_path=CONFIG, physical_qubits=("q3", "q4"))
+@pytest.mark.parametrize("pair", (("q3", "q4"), ("q4", "q5"),
+                                   ("q5", "q6"), ("q6", "q7")))
+def test_cz_virtual_z_advances_post_gate_drive_phase_like_qibolab(pair):
+    backend = QbloxBackend(configuration_path=CONFIG, physical_qubits=pair)
     circuit = Circuit(2)
     circuit.add(gates.CZ(0, 1))
     circuit.add(gates.X(0))
@@ -142,20 +151,21 @@ def test_cz_virtual_z_advances_post_gate_drive_phase_like_qibolab():
     prepared = backend.prepare_circuit(circuit, nshots=10)
     phases = {op.resource[1]: op.op.phi for op in prepared.schedule.ops
               if isinstance(op.op, DrivePulse)}
-    correction = backend.configuration.cz_for("q3", "q4").phase_corrections
-    for qubit in ("q3", "q4"):
+    correction = backend.configuration.cz_for(*pair).phase_corrections
+    for qubit in pair:
         assert math.cos(phases[qubit]) == pytest.approx(math.cos(correction[qubit]))
         assert math.sin(phases[qubit]) == pytest.approx(math.sin(correction[qubit]))
 
 
-def test_three_qubit_reference_circuits_dummy_assemble_and_verification_is_required():
-    backend = QbloxBackend(configuration_path=CONFIG, physical_qubits=("q3", "q4", "q9"), target="cluster")
-    for logical in range(3):
+@pytest.mark.parametrize("placement", (("q3", "q4", "q9"), ("q3", "q4", "q5", "q6", "q7")))
+def test_reference_circuits_dummy_assemble_and_verification_is_required(placement):
+    backend = QbloxBackend(configuration_path=CONFIG, physical_qubits=placement, target="cluster")
+    for logical in range(len(placement)):
         for excited in (False, True):
-            prepared = backend.prepare_circuit(reference_circuit(3, logical, excited), nshots=100)
+            prepared = backend.prepare_circuit(reference_circuit(len(placement), logical, excited), nshots=100)
             assert len(prepared.preflight.acquisitions) == 1
-    circuit = Circuit(3)
-    circuit.add(gates.M(0, 1, 2))
+    circuit = Circuit(len(placement))
+    circuit.add(gates.M(*range(len(placement))))
     with pytest.raises(RuntimeError, match="Fresh SSRO verification"):
         backend.execute_circuit(circuit, nshots=10)
 
@@ -185,7 +195,6 @@ def test_fresh_ssro_runs_independently_for_each_placed_qubit():
 
 
 @pytest.mark.parametrize("filename,label,placement", [
-    ("Qblox-backend_Conditional_Ops.ipynb", "repetition_circuit_source", ("q1", "q2", "q3", "q4", "q9")),
     ("Qblox-backend_SurfaceCode_Prototype.ipynb", "surface_circuit_source", ("q1", "q2", "q3", "q4", "q5", "q6", "q9")),
 ])
 def test_unavailable_cz_graph_stops_before_execution(filename, label, placement):
@@ -207,7 +216,8 @@ def test_only_sinq9_runtime_can_be_submitted_from_qblox_notebooks():
         if filename == "Qblox-backend_Conditional_Ops.ipynb":
             assert 'SINQ9_RUNNABLE_EXPERIMENTS = frozenset(("t-gate-teleportation", "quantum-teleportation"))' in transport
             assert 'if log_name not in SINQ9_RUNNABLE_EXPERIMENTS:' in transport
-            for label in ("t_gate_execution_source", "quantum_execution_source"):
+            for label in ("t_gate_execution_source", "quantum_execution_source",
+                          "repetition_execution_source"):
                 execution = next(source for source in sources if source.startswith(f"%%server_code {label}"))
                 assert 'with stable_readout_session(backend):' in execution
                 assert 'SINQ9_NOTEBOOK_SSRO_RECHECK=' in execution

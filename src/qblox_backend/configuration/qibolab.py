@@ -17,10 +17,10 @@ from qblox_compiler.configuration import PlatformConfig
 SOURCE = "source"
 SOURCE_HASHES = {
     "platform.py": "cc61d67225944da343dc8203afa14956ea094e1a381bc3e57f69985e63c7ebdd",
-    "parameters.json": "53de7a0b327a06dd87027be6543f0465f69a74bdf514db923a9f9b8f8c643333",
+    "parameters.json": "e003a0eb49475aad793292b0ac1dcc16c0b2029af20ac98a6c2562626de3522e",
     "calibration.json": "383b8fbe587365902c1764bd0fc8b01298fb10d4818223e4c7fc5aef8d4ced3c",
 }
-ENABLED_CZ_PAIRS = ("q3-q4", "q4-q9")
+ENABLED_CZ_PAIRS = ("q3-q4", "q4-q5", "q5-q6", "q6-q7", "q4-q9")
 QCM_OFFSET_SCALE = 2.5  # Source QiboLab QCM_NORMALIZED_DC_OFFSET_TO_VOLTS
 FILTER_DELAY_NS = 340  # QiboLab qblox.utils.time_of_flights
 
@@ -61,9 +61,12 @@ def _cz_sequence(pair, operations):
     for channel, event in operations:
         channels.setdefault(channel, []).append(event)
     a, b = pair.split("-")
-    # The two enabled sequences use different qubit flux legs. Keep this
-    # explicit: inferring the leg from pair order misroutes q4-q9 to q9.
-    qubit_flux_leg = {"q3-q4": "q4", "q4-q9": "q4"}[pair]
+    # The flux leg is specified by each calibrated sequence. Keep the mapping
+    # explicit: pair order alone would misroute q4-q9 and q5-q6.
+    qubit_flux_leg = {
+        "q3-q4": "q4", "q4-q5": "q4", "q5-q6": "q6",
+        "q6-q7": "q6", "q4-q9": "q4",
+    }[pair]
     flux_channels = [f"{qubit_flux_leg}/flux", f"coupler_tc{a[1:]}_{b[1:]}/flux"]
     drive_channels = [f"{a}/drive", f"{b}/drive"]
     if set(channels) != set(flux_channels + drive_channels):
