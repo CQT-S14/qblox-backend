@@ -129,6 +129,10 @@ codeword. The notebook now contains the hardware result and syndrome/data
 plots. This demonstrates end-to-end execution; it does not establish useful
 error correction or calibrated CZ fidelities.
 
+![Repetition syndrome and final data counts](figures/sinq9_repetition_72254_distributions.png)
+
+![Shot-correlated syndrome and final data counts](figures/sinq9_repetition_72254_joint.png)
+
 ## Rerun of every currently eligible Qblox notebook
 
 The actual notebook cells submitted the following jobs under reservation
