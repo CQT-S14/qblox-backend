@@ -22,7 +22,10 @@ SOURCE_HASHES = {
 }
 ENABLED_CZ_PAIRS = ("q3-q4", "q4-q5", "q5-q6", "q6-q7", "q4-q9")
 QCM_OFFSET_SCALE = 2.5  # Source QiboLab QCM_NORMALIZED_DC_OFFSET_TO_VOLTS
-FILTER_DELAY_NS = 340  # QiboLab qblox.utils.time_of_flights
+# QRC probe outputs bypass predistortion delay compensation. Installed QiboLab
+# passes QRC channels as uncompensated to qblox.utils.time_of_flights. The
+# source acquisition delay is therefore the complete QRC time of flight.
+FILTER_DELAY_NS = 0
 
 
 def _literal_assignments(path: Path) -> dict:

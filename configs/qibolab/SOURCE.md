@@ -27,9 +27,12 @@ without invoking QiboLab:
 | `native_gates.single_qubit.*.MZ` and acquisition config | Probe amplitude/length, integration, readout NCO, saved rotation/threshold and flight time |
 | `native_gates.two_qubit.*.CZ` | Two simultaneous flux waveforms with exact 10/40/10 ns samples and virtual-Z corrections |
 
-The source QiboLab setup scales DC offsets by `2.5` before setting QCM outputs. Its
-Qblox path adds 340 ns for predistortion compensation to each acquisition delay;
-the pinned source has 324 ns, so this model uses 664 ns. The 10 ns quiet CZ
+The source QiboLab setup scales DC offsets by `2.5` before setting QCM outputs.
+Installed QiboLab excludes QRC probe channels from its 340 ns predistortion
+delay compensation. The pinned acquisition delay is 324 ns, so this model uses
+**324 ns** for QRC readout. A reserved q5 test changed only this delay from
+664 ns to 324 ns: fresh separation rose from 2.726σ to 4.249σ and verification
+passed. The 10 ns quiet CZ
 intervals cannot each be a separate 4 ns-grid Q1 instruction. They are retained
 as zero-valued waveform samples around the 40 ns pulse, yielding a 60 ns `play`
 on each flux sequencer. QiboLab's output filter settings are translated to the

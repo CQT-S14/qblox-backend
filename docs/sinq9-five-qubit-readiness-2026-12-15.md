@@ -75,10 +75,32 @@ separate calls, resetting the Cluster between calls. They also ran hours apart,
 with other instrument activity between them. The matching pulse settings do
 not isolate which of execution grouping, simultaneous readout, or changing
 device conditions caused the improvement. A reserved alternating A/B/A
-diagnostic is prepared in `scripts/diagnose_sinq9_readout_execution.py` to
-test execution grouping for each qubit, then simultaneous readout while holding
-the call pattern fixed. No new CZ trial or repetition notebook run is implied
-by the later classification result.
+diagnostic subsequently tested execution grouping and simultaneous readout,
+as described below. The shared classification result alone did not establish
+CZ readiness or execute the repetition notebook.
+
+## Root-cause check on reserved hardware, evening of 15 December
+
+The A/B/A diagnostic in job **72247** found strong readout even for individual
+qubits with ground and X in one QiboLab execution. Splitting them into two
+executions and multiplexing q5–q7 did not account for the earlier weak clouds.
+However, the backend five-qubit screen in job **72249** again failed at q5
+(2.726σ) before any CZ trial, while QiboLab was strong in the same reservation.
+
+Comparing uploaded programs exposed the difference: current QiboLab starts
+QRC acquisition **324 ns** after the probe begins; the backend used **664 ns**.
+The installed QiboLab code, updated on this server at 14:05, excludes QRC
+probe channels from its 340 ns predistortion delay compensation. Our loader
+still added that delay. In isolated backend job **72250**, changing only the
+q5 acquisition timing to 324 ns raised fresh separation to **4.249σ** and
+fresh verification passed (ground reference zero 98.9%, X reference one
+94.1%). The pinned source files and other pulse settings were unchanged.
+
+This explains how identical `parameters.json` files yielded different IQ:
+the two software paths interpreted the same 324 ns source value differently.
+The updated feature-branch loader now uses 324 ns for QRC readout. The full
+five-qubit readout and CZ screen must still pass with this correction before
+the repetition notebook is enabled.
 
 ## Other notebook runs on the new snapshot
 

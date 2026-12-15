@@ -40,6 +40,9 @@ def test_source_mapping_and_enabled_pairs():
     platform = load_platform(CONFIG)
     assert set(platform.qubits) == {"q1", "q2", "q3", "q4", "q5", "q6", "q7", "q9"}
     assert source["native_gates"]["single_qubit"]["q10"]["RX90"] is None
+    for name in platform.qubits:
+        assert platform.qubits[name].readout.time_of_flight == max(
+            int(source["configs"][f"{name}/acquisition"]["delay"]), 4)
     assert {frozenset(cz.qubits) for cz in platform.cz} == {
         frozenset(pair) for pair in (("q3", "q4"), ("q4", "q5"),
                                      ("q5", "q6"), ("q6", "q7"), ("q4", "q9"))}
