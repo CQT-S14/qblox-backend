@@ -11,7 +11,7 @@ from validate_sinq9_pairs import ROOT, branch_guard, slurm_guard
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--qubit", choices=("q2", "q3", "q4", "q9"), default="q3")
+    parser.add_argument("--qubit", choices=("q1", "q2", "q3", "q4", "q5", "q6", "q7", "q9"), default="q3")
     parser.add_argument("--run", action="store_true")
     args = parser.parse_args()
     branch_guard()
