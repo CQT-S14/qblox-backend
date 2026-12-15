@@ -33,9 +33,52 @@ independent state-preparation or readout fidelities.
 The new source changed the q4–q5 CZ pulse and saved readout thresholds, and
 added q5–q6 and q6–q7 CZ pulses. Single-qubit pulse definitions are unchanged.
 Fresh readout fitting ignores the saved thresholds. The close backend/QiboLab
-agreement on q5–q7 points to current readout or preparation quality on these
-qubits rather than a difference specific to our backend. It does not identify
-the physical cause of the overlap.
+agreement on q5–q7 establishes that the weak separation was not specific to
+our backend **during these 13:26–13:31 runs**. It does not identify the
+physical cause or describe the device at a later time.
+
+## Later shared Qibocal classification
+
+The shared `EO_iq_ss` report records a q5–q7 classification run at 18:10 on
+15 December, over four hours after the controls above. Slurm identifies this
+as completed `rocal` job **72227** (18:08:39–18:10:44), not the earlier
+suspected job 72187. Its pre-run
+`parameters.json` is byte-for-byte identical to the pinned source. It used
+QiboLab 0.2.18, 1,024 ground and 1,024 X shots per qubit, and 200 µs of
+relaxation. The output `new_platform/parameters.json` changes only the three
+readout classifier angles and thresholds; it does not change acquisition delay,
+readout amplitude, or pulse duration. The archived `calibration.json` contains
+later characterization metadata and differs from the earlier pinned one.
+
+The later points are in `EO_iq_ss/data/iq_ss-0/data.npz` (shared locally and
+excluded from Git); the earlier points are in server records
+`sinq9_qibolab_comparison_72176.json`, `_72180.json`, and `_72181.json`.
+The same backend two-cloud separation calculation applied to both raw IQ
+datasets gives:
+
+| Qubit | Earlier QiboLab control | Later shared Qibocal run | Later midpoint ground/X reference labels |
+| --- | ---: | ---: | ---: |
+| q5 | 2.779σ | 4.359σ | 98.4% / 95.9% |
+| q6 | 2.517σ | 4.114σ | 96.9% / 95.7% |
+| q7 | 3.003σ | 5.372σ | 99.4% / 96.0% |
+
+The later raw clouds **really are better separated**; this is not a plotting
+convention or a different classifier threshold. The reference-label fractions
+include state-preparation errors and are not independent readout fidelities.
+
+![Shared classification and earlier QiboLab control projected onto each run's reference axis](figures/sinq9_readout_shared_vs_prior.png)
+
+The two acquisitions were not a controlled A/B comparison: the earlier control
+ran each qubit individually with ground and X in one `platform.execute` call;
+Qibocal's default classification runs q5–q7 together and ground and X in
+separate calls, resetting the Cluster between calls. They also ran hours apart,
+with other instrument activity between them. The matching pulse settings do
+not isolate which of execution grouping, simultaneous readout, or changing
+device conditions caused the improvement. A reserved alternating A/B/A
+diagnostic is prepared in `scripts/diagnose_sinq9_readout_execution.py` to
+test execution grouping for each qubit, then simultaneous readout while holding
+the call pattern fixed. No new CZ trial or repetition notebook run is implied
+by the later classification result.
 
 ## Other notebook runs on the new snapshot
 
