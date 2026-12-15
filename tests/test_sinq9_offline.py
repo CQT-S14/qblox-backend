@@ -217,7 +217,7 @@ def test_only_sinq9_runtime_can_be_submitted_from_qblox_notebooks():
         sources = ["".join(cell["source"]) for cell in book["cells"]]
         transport = next(source for source in sources if source.startswith("# SSH / Slurm transport."))
         if filename == "Qblox-backend_Conditional_Ops.ipynb":
-            assert 'SINQ9_RUNNABLE_EXPERIMENTS = frozenset(("t-gate-teleportation", "quantum-teleportation"))' in transport
+            assert 'SINQ9_RUNNABLE_EXPERIMENTS = frozenset(("t-gate-teleportation", "quantum-teleportation", "repetition"))' in transport
             assert 'if log_name not in SINQ9_RUNNABLE_EXPERIMENTS:' in transport
             for label in ("t_gate_execution_source", "quantum_execution_source",
                           "repetition_execution_source"):

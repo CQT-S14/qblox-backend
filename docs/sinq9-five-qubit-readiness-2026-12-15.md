@@ -98,9 +98,10 @@ fresh verification passed (ground reference zero 98.9%, X reference one
 
 This explains how identical `parameters.json` files yielded different IQ:
 the two software paths interpreted the same 324 ns source value differently.
-The updated feature-branch loader now uses 324 ns for QRC readout. The full
-five-qubit readout and CZ screen must still pass with this correction before
-the repetition notebook is enabled.
+The updated feature-branch loader now uses 324 ns for QRC readout. Reserved job **72252** then passed the full five-qubit readout and CZ screen
+with this correction. Fresh readout and its later rechecks passed for q3–q7;
+all 24 CZ contrast trials on q3–q4, q4–q5, q5–q6, and q6–q7 completed.
+This was a screening gate, not a CZ fidelity measurement.
 
 ## Other notebook runs on the new snapshot
 
@@ -115,11 +116,38 @@ outputs remain far from the noiseless teleportation targets; completion is not
 evidence of high-fidelity gates. The q2 failure suggests current readout
 conditions are weaker than during the prior fast-reset run.
 
-## Gate for repetition execution
+## Repetition notebook execution
 
-The repetition notebook remains guarded. First obtain repeatable fresh readout
-fits for q5, q6, and q7 (and the other placed qubits). Then run the reserved
-24-circuit conditional screen for all four chain edges, including the final
-readout recheck. If that passes, enable the notebook's repetition submit cell
-and run the circuit on a reservation. Do not infer that the newly pushed pulse
-sequences passed a physical gate screen from their presence in the source.
+After job 72252 passed, the `Qblox-backend_Conditional_Ops.ipynb` repetition
+submit cell was enabled. The **actual notebook cells** submitted reserved job
+**72254** on the q3–q4–q5–q6–q7 placement. It completed with fresh per-qubit
+single-shot readout calibration and rechecks, then 1,000 correlated shots of
+the circuit with `Switch` correction. The syndrome counts were `00:244`,
+`01:251`, `10:273`, `11:232`; final data counts were `000:422`, `111:192`,
+and the other six strings together `386`. Thus 614/1,000 shots ended in a
+codeword. The notebook now contains the hardware result and syndrome/data
+plots. This demonstrates end-to-end execution; it does not establish useful
+error correction or calibrated CZ fidelities.
+
+## Rerun of every currently eligible Qblox notebook
+
+The actual notebook cells submitted the following jobs under reservation
+`elis_qblox_qec_debug` after the timing correction. Fresh readout calibration
+and verification passed for every placed qubit in every job. The conditional
+jobs also passed their per-qubit readout rechecks immediately before circuit
+execution. The notebook outputs and plots are saved in the two `Qblox-*.ipynb`
+files in `CQT-conditional-operations/notebooks/qblox-backend_path/`.
+
+| Notebook circuit | Job | Placed qubits | Measured result |
+| --- | ---: | --- | --- |
+| Fast reset | 72258 | q2 | Final `0`: 981/1,000 |
+| T-gate teleportation | 72256 | q3–q4–q9 | Teleported `1`: 5,697/10,000; local `1`: 1,453/10,000 |
+| Quantum-state teleportation | 72257 | q3–q4–q9 | Final `1`: 583/1,000 |
+| Repetition code | 72254 | q3–q4–q5–q6–q7 | Final `000` or `111`: 614/1,000 |
+
+The repetition syndrome counts were close to uniform, but the data codeword
+rate and teleportation outcomes remain well short of ideal circuit behavior.
+The readout timing fault is resolved; the remaining performance question
+requires gate-level characterization and cannot be settled by the pair screen
+or notebook completion alone. The seven-qubit surface-code prototype remains
+disabled because its required CZ graph is not calibrated.
