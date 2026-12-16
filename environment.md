@@ -26,3 +26,27 @@ The server backend uses `eo-2qgates-paul-calibration` and its dedicated
 environment. It passed `pip check`, the offline test suite, and dummy assembly
 of the three runnable notebook circuits. Subsequent reserved hardware runs
 were completed from those notebook cells.
+
+## Local environment on macOS
+
+`.venv_2qgates` is not tracked by git. To create it, with the CQT-Qibo fork checked out
+on `eo-qm-backend`:
+
+```bash
+uv venv --python 3.12 .venv_2qgates
+uv pip install --python .venv_2qgates/bin/python -r requirements-dev-lock.txt
+uv pip install --python .venv_2qgates/bin/python --no-deps /path/to/CQT-qibo
+uv pip install --python .venv_2qgates/bin/python --no-deps -e .
+```
+
+macOS can mark the files of the environment as hidden, and Python ignores hidden `.pth`
+files: `import qblox_backend` then fails outside pytest. Clearing the flag does not last.
+Instead, add the two source folders in
+`.venv_2qgates/lib/python3.12/site-packages/sitecustomize.py`:
+
+```python
+import sys
+
+ROOT = "/path/to/qblox-backend"
+sys.path[:0] = [f"{ROOT}/src", f"{ROOT}/qblox-compiler/src"]
+```

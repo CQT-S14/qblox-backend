@@ -47,7 +47,9 @@ path is 110 ns plus 340 ns of filter delay. This branch therefore delays QRC
 shot operations by **280 ns** and pads QCM shot tails by the same amount.
 Without that alignment, the two target rotations and readout started before
 the CZ flux pulse reached the device; reserved q3–q4 screening showed no
-conditional contrast. A controlled 280 ns test restored it.
+conditional contrast. A controlled 280 ns test restored it. For the same reason,
+feedback triggers reach the QCM sequencers 280 ns later on their own clock, and
+conditional flux pulses wait for that long.
 
 The teleportation placement is **q3-q4-q9**. The proposed repetition-code
 placement is **q3-q4-q5-q6-q7**. The snapshot has seven CZ sequences; this branch
@@ -63,8 +65,7 @@ from the runnable platform model.
 Local tests compare dual-flux waveforms and phase-correction values with the
 pinned source and dummy-assemble the runnable notebook circuits. These tests
 cannot establish physical CZ fidelity, analog filter response, or feedback
-latency. The five-qubit chain needs a reserved hardware screen before the
-repetition notebook is enabled. The source's `q2/flux: -3` channel delay is preserved in
+latency. The source's `q2/flux: -3` channel delay is preserved in
 `platform.py` but not applied: none of the enabled CZs uses q2 flux, and q2
 fast reset contains no flux pulse. Extending the allowed CZ set requires an
 explicit delay reconciliation where applicable.

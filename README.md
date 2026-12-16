@@ -3,10 +3,30 @@
 `eo-2qgates-paul-calibration` is the Qibo-to-QRC backend branch for the pinned
 QiboLab `sinq9` source. It does not load the other calibration workflow. The
 source snapshot and conversion map are in [configs/qibolab/SOURCE.md](configs/qibolab/SOURCE.md).
+`cz-fix` starts from it and changes how phases and conditional CZs are compiled, and
+how the CZs are checked (see below).
 
 The backend exports Qibo conditional circuits to OpenQASM 3, schedules calibrated
 drive, readout, dual-flux CZ and feedback operations, generates Q1ASM, and can
 either simulate the schedule or execute it through `qblox-instruments`.
+
+## Phases and conditional CZs
+
+- `RZ` and the phase corrections of a CZ are shifts of the NCO phase, applied with
+  `set_ph_delta`. No pulse carries a precomputed frame: there is one waveform per
+  calibrated pulse.
+- Inside an `if`, a `Z` or `RZ` is the same instruction under `set_cond`. It takes 4 ns
+  and no pulse, instead of two pi pulses.
+- `set_ph_delta` acts on the next `play` or `upd_param` only, and is lost if `set_cond`
+  skips that one. The compiler never leaves a shift waiting across the border of a
+  conditional block, and raises `CodegenError` if one is.
+- Flux sequencers run 280 ns ahead of the QRC ones, so triggers reach them 280 ns later
+  on their own clock. Conditional CZs wait for it. Previously the flux pulses were
+  skipped while the phase corrections were still applied.
+
+`tests/q1sim.py` executes the generated Q1ASM independently of the compiler, and
+`tests/compiler/test_q1_execution.py` compares the outcome with the ideal circuits. The
+280 ns come from the source configuration: only hardware can confirm them.
 
 ## Validated execution boundary
 
@@ -17,8 +37,10 @@ teleportation were also run from their notebook cells on reserved hardware.
 The teleportation output distributions remain far from their ideal targets.
 
 The pinned source enables the candidate `q3-q4-q5-q6-q7` repetition chain as
-well as `q4-q9` for teleportation. The new pairs still need a reserved hardware
-screen before the five-qubit repetition notebook is submitted. Seven-qubit
+well as `q4-q9` for teleportation. All five pairs passed the former contrast screen,
+and the repetition notebook ran on hardware (614 codewords out of 1,000 shots). That
+screen accepted phase errors of more than 60 degrees: the CZ phases still have to be
+measured with the [phase scans](scripts/README.md) that replace it. Seven-qubit
 surface-code circuits still lack the required CZ graph.
 
 ## Configuration
@@ -53,10 +75,10 @@ fresh procedure.
 
 The supplied example runners call this routine whenever `target="cluster"`.
 They default to schedule emulation. The editable Qblox notebooks use
-`.venv_2qgates` and `configs/qibolab`. Fast reset and the two teleportation
-submit cells are enabled for reserved research runs. Repetition remains blocked
-until its newly pinned chain passes hardware screening; surface code lacks its
-required CZ graph.
+`.venv_2qgates` and `configs/qibolab`. Fast reset, the two teleportation and the
+repetition submit cells are enabled for reserved research runs; surface code lacks its
+required CZ graph. `examples/repetition_code.py` still refuses to run. The notebooks
+check for the branch `eo-2qgates-paul-calibration`, so they refuse `cz-fix`.
 
 The backend requires the CQT-Qibo fork on `eo-qm-backend`, Python 3.12 or 3.13,
 and `qblox-instruments==1.4.1`. The local and server `.venv_2qgates`
