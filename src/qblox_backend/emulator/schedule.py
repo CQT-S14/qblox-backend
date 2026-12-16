@@ -2,14 +2,14 @@
 
 The emulator plays the schedule as the cluster would:
 
-- drive pulses are rotations ``Rxy(theta, phi)`` with their *hardware* phase, i.e.
-  there is no frame: virtual Z rotations only exist as phase offsets baked by the
-  compiler;
+- drive pulses are rotations ``Rxy(theta, phi)`` whose phase adds to the one accumulated
+  by the NCO of their own sequencer, which is all that virtual Z rotations change;
 - flux pulses are a CZ with the uncorrected dynamical phases of the calibration
   (``Rz(+correction)`` on each qubit), which the compiler must cancel;
 - measurement results are sent as triggers that reach every receiving sequencer
   ``latency`` ns after the end of the integration, where they increment counters
-  (cleared by ``latch_rst``);
+  (cleared by ``latch_rst``). Flux sequencers run ahead of the QRC ones by
+  ``qrc_qcm_output_alignment``: on their clock, every trigger arrives that much later;
 - conditional blocks are gated per sequencer by ``set_cond``, evaluated on the
   thresholds vector ``(count >= 1) XOR invert``, *at every gated instruction*.
 
@@ -33,6 +33,7 @@ from qblox_compiler.schedule import (
     FluxPulse,
     Guard,
     LatchReset,
+    PhaseShift,
     Readout,
     Schedule,
     TimedOp,
@@ -94,23 +95,28 @@ class _Shot:
         self.state = np.zeros(2**self.n, dtype=complex)
         self.state[0] = 1
         self.results: dict[int, int] = {}
+        self.phase = defaultdict(float)  # sequencer -> accumulated NCO phase
         self.counters = defaultdict(lambda: defaultdict(int))
-        self.arrivals: list[tuple[int, int]] = []  # (time, event)
+        self.arrivals: list[tuple[int, int, bool]] = []  # (time, event, flux receivers)
 
     def deliver(self, until: int) -> None:
         """Increment the counters for the triggers arrived by ``until``."""
-        arrived = [(t, e) for t, e in self.arrivals if t <= until]
-        for t, e in sorted(arrived):
-            self.arrivals.remove((t, e))
+        arrived = [arrival for arrival in self.arrivals if arrival[0] <= until]
+        for arrival in sorted(arrived):
+            self.arrivals.remove(arrival)
+            _, e, flux = arrival
             if self.results[e]:
                 address = self.schedule.addresses[self.events[e].emitter]
                 for r in self.schedule.receivers:
-                    self.counters[r][address] += 1
+                    if (r[0] == "flux") == flux:
+                        self.counters[r][address] += 1
 
     def physical(self, op: TimedOp) -> None:
         if isinstance(op.op, DrivePulse):
-            u = gates.rxy(op.op.theta, op.op.phi)
+            u = gates.rxy(op.op.theta, op.op.phi + self.phase[op.resource])
             self.state = _apply(self.state, u, [self.index[op.resource[1]]], self.n)
+        elif isinstance(op.op, PhaseShift):
+            self.phase[op.resource] += op.op.delta
         elif isinstance(op.op, FluxPulse):
             if not op.op.apply_gate:
                 return
@@ -138,7 +144,11 @@ class _Shot:
         self.results[op.op.event] = outcome
         event = self.events[op.op.event]
         if event.emitter in self.schedule.addresses:
-            self.arrivals.append((event.acq_end + self.latency, event.id))
+            arrival = event.acq_end + self.latency
+            self.arrivals.append((arrival, event.id, False))
+            self.arrivals.append(
+                (arrival + self.platform.timing.qrc_qcm_output_alignment, event.id, True)
+            )
 
     def _guard_value(self, guard: Guard, r) -> bool:
         inversions = self.schedule.inversions.get(r, {})

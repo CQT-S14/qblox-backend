@@ -2,8 +2,8 @@
 
 The native gates are:
 
-- ``Rz(theta)``: rotation around Z, implemented virtually (frame change) when
-  unconditional, and physically (two pi pulses) inside conditional branches;
+- ``Rz(theta)``: rotation around Z, implemented virtually as a shift of the NCO phase,
+  also inside conditional branches;
 - ``Rxy(theta, phi)``: rotation by ``theta`` around the axis ``cos(phi) X + sin(phi) Y``,
   i.e. a single drive pulse whose IQ phase is ``phi``;
 - ``CZ``: controlled-Z, implemented as a flux pulse.

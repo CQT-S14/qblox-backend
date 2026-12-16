@@ -13,7 +13,7 @@ from pathlib import Path
 
 from . import ir
 from .q1 import CompiledProgram
-from .schedule import Block, DrivePulse, FluxPulse, LatchReset, Readout, Resource
+from .schedule import Block, DrivePulse, FluxPulse, LatchReset, PhaseShift, Readout, Resource
 
 __all__ = ["describe", "write_files"]
 
@@ -32,6 +32,8 @@ def stem(compiled: CompiledProgram, resource: Resource) -> str:
 def _operation(op) -> str:
     if isinstance(op, DrivePulse):
         return f"Rxy(theta={op.theta:.4f}, phi={op.phi:+.4f})"
+    if isinstance(op, PhaseShift):
+        return f"virtual Z, NCO phase {op.delta:+.4f}"
     if isinstance(op, FluxPulse):
         return f"flux pulse, amplitude {op.amplitude:g} (CZ {op.pair[0]}-{op.pair[1]})"
     if isinstance(op, Readout):

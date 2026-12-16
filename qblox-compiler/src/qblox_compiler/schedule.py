@@ -9,11 +9,15 @@ pipelines advance deterministically, so the compiler assigns an absolute time to
 operation.
 
 - Single-qubit gates are merged per qubit and decomposed as ``Rxy(theta, phi) Rz(g)``.
-  ``Rz`` rotations are *virtual* (a frame tracked at compile time), so every drive pulse
-  is played with its phase ``phi - frame`` baked into its IQ waveform.
-- Inside conditional branches nothing virtual is allowed, since a frame change would
-  then depend on the measurement outcome: ``Rz(g)`` becomes two pi pulses,
-  ``Rxy(pi, g/2) Rxy(pi, 0)``.
+  ``Rz`` rotations are *virtual*: the frame of a qubit is the phase accumulated by the
+  NCO of its drive sequencer, shifted at run time with ``set_ph_delta``
+  (:class:`PhaseShift`). ``Rz(g)`` shifts it by ``-g``.
+- Inside conditional branches ``Rz`` is virtual as well: a phase shift applied by an
+  instruction skipped by ``set_cond`` never happens, so the frame follows the
+  measurement outcome of every shot. Since the shift takes effect with the next
+  ``play`` or ``upd_param``, 4 ns are reserved where none follows in the same branch.
+- All the drive sequencers (*lanes*) of a qubit must keep the same frame: every shift is
+  repeated on each of them (cf. :meth:`Scheduler._mirror_phase`).
 - A conditional statement (an ``if``/``else`` tree) is flattened into a sequence of
   *guarded blocks*, one per branch path, executed one after the other on the hardware.
   Following the Qblox scheme, a block of duration ``D`` guarded by a condition lasts
@@ -31,6 +35,10 @@ operation.
   lane is reused only once its previous results are no longer needed, after clearing
   the counters of the sequencers reading the new result (when all the earlier
   triggers have arrived).
+- When flux pulses are used, the programs of QRC sequencers are delayed by
+  ``qrc_qcm_output_alignment`` with respect to the QCM ones (cf. :mod:`.q1`). Times here
+  are relative to the start of the shot of each sequencer, so a trigger reaches flux
+  sequencers later by the same amount.
 """
 
 from __future__ import annotations
@@ -99,7 +107,15 @@ class DrivePulse:
     theta: float
     """Rotation angle, in ``(0, pi]``."""
     phi: float
-    """Hardware phase of the rotation axis."""
+    """Phase of the rotation axis, relative to the accumulated phase of the NCO."""
+
+
+@dataclass(frozen=True)
+class PhaseShift:
+    """Virtual Z: shift of the NCO phase (rad) of a drive sequencer, for the rest of the
+    shot. It has no duration, and it is ``Rz(-delta)`` on the qubit."""
+
+    delta: float
 
 
 @dataclass(frozen=True)
@@ -126,7 +142,7 @@ class TimedOp:
     start: int
     duration: int
     resource: Resource
-    op: DrivePulse | FluxPulse | Readout | LatchReset
+    op: DrivePulse | PhaseShift | FluxPulse | Readout | LatchReset
 
     @property
     def end(self) -> int:
@@ -282,9 +298,28 @@ def _qubits_in(stmts) -> set[int]:
 # --- scheduler ----------------------------------------------------------------------
 
 
+@dataclass(frozen=True)
+class _Lanes:
+    """Final number of lanes of every role, and trigger inversions of every sequencer."""
+
+    count: dict[Role, int]
+    inversions: dict[Resource, dict[int, bool]]
+
+
 class Scheduler:
+    """Schedule a program.
+
+    ``lanes`` is the outcome of a first pass, required to keep the frames of several
+    drive lanes aligned (cf. :func:`schedule`). Their number and their inversions only
+    depend on the conditions of the program, not on its timing.
+    """
+
     def __init__(
-        self, platform: PlatformConfig, program: ir.Program, qubits: list[str]
+        self,
+        platform: PlatformConfig,
+        program: ir.Program,
+        qubits: list[str],
+        lanes: _Lanes | None = None,
     ):
         if len(qubits) < program.nqubits:
             raise CompilationError(
@@ -308,7 +343,9 @@ class Scheduler:
 
         self.cursor = defaultdict(int)  # qubit -> time
         self.flux_free = defaultdict(int)  # flux qubit -> time
-        self.frame = defaultdict(float)  # qubit -> virtual Z frame
+        self.final = lanes
+        # qubit -> last time when a phase shift may still be waiting for an instruction
+        self.phase_time: dict[str, int] = {}
         self.pending: dict[str, np.ndarray] = {}
         self.bit_event: dict[ir.BitId, int] = {}
         self.events: list[Event] = []
@@ -420,8 +457,33 @@ class Scheduler:
     def _drive(self, name: str):
         return self.platform.qubits[name].drive
 
+    def _drive_lanes(self, name: str) -> int:
+        return 1 if self.final is None else self.final.count.get(("drive", name), 1)
+
+    def _virtual_z(self, name: str, angle: float) -> None:
+        """Apply ``Rz(angle)`` at the current time, on every drive lane of ``name``."""
+        delta = gates.wrap(-angle)
+        if abs(delta) < EPS:
+            return
+        start = self.cursor[name]
+        for lane in range(self._drive_lanes(name)):
+            self.ops.append(TimedOp(start, 0, ("drive", name, lane), PhaseShift(delta)))
+        self.phase_time[name] = start
+
+    def _phase_settled(self, name: str) -> int:
+        """Time from which no phase shift of ``name`` is waiting for an instruction.
+
+        A shift still waiting when a conditional block starts would be attached to an
+        instruction of the block, and lost when it is skipped.
+        """
+        return self.phase_time[name] + GRID if name in self.phase_time else 0
+
+    def _alignment(self, r: Role) -> int:
+        """Extra time taken by triggers to reach ``r``, on its own clock."""
+        return self.platform.timing.qrc_qcm_output_alignment if r[0] == "flux" else 0
+
     def _pulse(self, name: str, theta: float, phi: float, start: int, out: list):
-        """Place a drive pulse ``Rxy(theta, phi)`` (hardware phase) at ``start``."""
+        """Place a drive pulse ``Rxy(theta, phi)`` at ``start``."""
         theta = theta % (2 * math.pi)
         if theta > math.pi:
             theta, phi = 2 * math.pi - theta, phi + math.pi
@@ -455,10 +517,12 @@ class Scheduler:
         if m is None:
             return
         a, b, c = gates.zyz(m)
-        self.frame[name] += a + c
-        self.cursor[name] = self._pulse(
-            name, b, a + math.pi / 2 - self.frame[name], self.cursor[name], self.ops
-        )
+        self._virtual_z(name, a + c)
+        start = self.cursor[name]
+        self.cursor[name] = self._pulse(name, b, a + math.pi / 2, start, self.ops)
+        if self.cursor[name] > start:
+            # the phase of the pulse itself is undone by the next instruction
+            self.phase_time[name] = self.cursor[name]
 
     def _apply_1q(self, pending: dict, name: str, unitary: np.ndarray) -> None:
         pending[name] = unitary @ pending.get(name, np.eye(2, dtype=complex))
@@ -499,9 +563,8 @@ class Scheduler:
         for n in involved:
             self.cursor[n] = end
         for q, c in corrections.items():
-            # QiboLab VirtualZ(+c) advances the QRC pulse phase by +c.
-            # The logical frame has the opposite sign to that physical phase.
-            self.frame[q] -= c
+            # QiboLab VirtualZ(+c) is ``set_ph_delta(+c)``, i.e. Rz(-c).
+            self._virtual_z(q, -c)
 
     def _resource_free(self, r: Role) -> int:
         return self.flux_free[r[1]] if r[0] == "flux" else self.cursor[r[1]]
@@ -567,8 +630,10 @@ class Scheduler:
                     f"Measuring on {emitter} requires resetting the trigger counters "
                     f"of {r}, which still needs results {sorted(still_needed)}."
                 )
-            t = max(self._resource_free(r), arrived)
+            t = max(self._resource_free(r), arrived + self._alignment(r))
             self.latch_times[r].append(t)
+            if r[0] == "drive" and self._phase_settled(r[1]) > t:
+                self.phase_time[r[1]] = t + GRID  # latch_rst does not apply phases
             for lane in range(self.lanes[r]):
                 self.ops.append(TimedOp(t, GRID, (*r, lane), LatchReset()))
             if r[0] == "flux":
@@ -605,9 +670,11 @@ class Scheduler:
             self._flush(q)
         used_events = sorted({e for _, evs, _, _ in blocks for e in evs})
         ready = max((self.events[e].ready for e in used_events), default=0)
+        if used_events:
+            ready += max((self._alignment(r) for r in resources), default=0)
         start = max(
             [ready]
-            + [self.cursor[q] for q in qubits]
+            + [max(self.cursor[q], self._phase_settled(q)) for q in qubits]
             + [self.flux_free[f] for f in flux]
         )
         for cond, evs, table, stmts in blocks:
@@ -694,24 +761,30 @@ class Scheduler:
             self.ops.append(TimedOp(t, GRID, (*role, lane), LatchReset()))
 
     def _block(self, start: int, cond, guards: dict[Resource, Guard], stmts) -> int:
-        """Schedule a branch body with physical operations only, from ``start``."""
+        """Schedule a branch body, from ``start``."""
         local = defaultdict(lambda: start)
         flux_local = defaultdict(lambda: start)
         pending: dict[str, np.ndarray] = {}
         ops: list[TimedOp] = []
+        shifts = defaultdict(float)  # qubit -> total phase shift of the branch
+        waiting = defaultdict(float)  # qubit -> shift not applied by an instruction yet
 
         def flush(name):
             m = pending.pop(name, None)
             if m is None:
                 return
-            f = self.frame[name]
-            a, b, c = gates.zyz(gates.rz(-f) @ m @ gates.rz(f))
-            t = local[name]
-            g = gates.wrap(a + c)
-            if abs(g) > EPS:
-                t = self._pulse(name, math.pi, 0.0, t, ops)
-                t = self._pulse(name, math.pi, g / 2, t, ops)
-            local[name] = self._pulse(name, b, a + math.pi / 2, t, ops)
+            a, b, c = gates.zyz(m)
+            delta = gates.wrap(-(a + c))
+            if abs(delta) > EPS:
+                ops.append(
+                    TimedOp(local[name], 0, ("drive", name, 0), PhaseShift(delta))
+                )
+                shifts[name] += delta
+                waiting[name] += delta
+            end = self._pulse(name, b, a + math.pi / 2, local[name], ops)
+            if end > local[name]:
+                waiting[name] = -ops[-1].op.phi
+            local[name] = end
 
         for s in stmts:
             names = [self.names[q] for q in s.qubits]
@@ -741,18 +814,89 @@ class Scheduler:
             flush(name)
         if not ops:
             return start
-        duration = max(op.end for op in ops) - start
+        for name, delta in waiting.items():
+            if abs(gates.wrap(delta)) > EPS:
+                local[name] += GRID  # upd_param in the branch, to apply the phase
+        end = max([op.end for op in ops] + list(local.values()))
+        lanes = {r[:2]: r for r in guards}
         if not guards:
             # unconditional within the conditional statement (condition always true)
             self.ops.extend(ops)
-            return start + duration
-        # move the operations to the lanes selected by the guards
-        lanes = {r[:2]: r for r in guards}
-        ops = [
-            TimedOp(op.start, op.duration, lanes[op.resource[:2]], op.op) for op in ops
-        ]
-        self.blocks.append(Block(start, duration, cond, ops, guards))
-        return start + duration + GRID
+        else:
+            # move the operations to the lanes selected by the guards
+            ops = [
+                TimedOp(op.start, op.duration, lanes[op.resource[:2]], op.op)
+                for op in ops
+            ]
+            self.blocks.append(Block(start, end - start, cond, ops, guards))
+            end += GRID
+        if self.final is None:
+            return end  # first pass: the lanes to keep aligned are not known yet
+        for name, delta in shifts.items():
+            role = ("drive", name)
+            for lane in range(self._drive_lanes(name)):
+                if (*role, lane) != lanes.get(role, (*role, 0)):
+                    end = max(
+                        end,
+                        self._mirror_phase(
+                            (*role, lane), start, cond if guards else None, delta
+                        ),
+                    )
+        return end
+
+    def _mirror_phase(self, r: Resource, start: int, cond, delta: float) -> int:
+        """Repeat on lane ``r`` the phase shift of a block played by another lane.
+
+        Lanes differ because their static inversions are incompatible, so ``cond`` may
+        have no ``set_cond`` equivalent here. But shifts add up, and any function of the
+        latched bits ``x`` is a sum of products of them (``x XOR y = x + y - 2 x y``):
+        each product is an ``AND`` guard, whatever the inversions. Returns the end time.
+        """
+        delta = gates.wrap(delta)
+        if abs(delta) < EPS:
+            return start
+        if cond is None:
+            self.ops.append(TimedOp(start, 0, r, PhaseShift(delta)))
+            return start + GRID
+        bits = ir.bits_of(cond)
+        addresses = [self.addresses[self.events[e].emitter] for _, e in bits]
+        table = ir.truth_table(cond, bits)
+        static = self.final.inversions.get(r, {})
+        inverted = [static.get(a, False) for a in addresses]
+        found = _operator(dict(zip(addresses, inverted)), addresses, table)
+        if found is not None:
+            mask = sum(1 << (a - 1) for a in addresses)
+            terms = [(1, cond, Guard(mask, found[0]))]
+        else:
+            terms = []
+            for subset in product((False, True), repeat=len(bits)):
+                weight = sum(
+                    (-1) ** (sum(subset) - sum(x))
+                    * table[tuple(v != i for v, i in zip(x, inverted))]
+                    for x in product((False, True), repeat=len(bits))
+                    if all(s or not v for s, v in zip(subset, x))
+                )
+                chosen = [k for k, s in enumerate(subset) if s]
+                if not chosen:
+                    if abs(gates.wrap(weight * delta)) > EPS:
+                        shift = PhaseShift(gates.wrap(weight * delta))
+                        self.ops.append(TimedOp(start, 0, r, shift))
+                        start += GRID
+                    continue
+                literals = tuple(
+                    ir.Not(ir.Bit(bits[k])) if inverted[k] else ir.Bit(bits[k])
+                    for k in chosen
+                )
+                mask = sum(1 << (addresses[k] - 1) for k in chosen)
+                terms.append((weight, ir.And(literals), Guard(mask, Operator.AND)))
+        for weight, condition, guard in terms:
+            shift = gates.wrap(weight * delta)
+            if abs(shift) < EPS:
+                continue
+            ops = [TimedOp(start, 0, r, PhaseShift(shift))]
+            self.blocks.append(Block(start, GRID, condition, ops, {r: guard}))
+            start += 2 * GRID
+        return start
 
     # --- driver ----------------------------------------------------------------------
 
@@ -773,6 +917,14 @@ class Scheduler:
                 self._conditional(s)
         for name in list(self.pending):
             self._flush(name)
+        # the frame of a qubit without pulses is not observable
+        played = {op.resource[:2] for op in self.ops if isinstance(op.op, DrivePulse)}
+        played |= {r[:2] for block in self.blocks for r in block.guards}
+        self.ops = [
+            op
+            for op in self.ops
+            if not isinstance(op.op, PhaseShift) or op.resource[:2] in played
+        ]
         ends = [0, *self.cursor.values(), *self.flux_free.values()]
         ends += [op.end for op in self.ops] + [b.end for b in self.blocks]
         duration = max(ends)
@@ -827,4 +979,18 @@ def schedule(
 
     ``qubits`` maps logical qubits to platform qubits (default: platform order).
     """
-    return Scheduler(platform, program, qubits or list(platform.qubits)).run()
+    names = qubits or list(platform.qubits)
+    scheduler = Scheduler(platform, program, names)
+    result = scheduler.run()
+    if all(n == 1 for role, n in scheduler.lanes.items() if role[0] == "drive"):
+        return result
+    # several lanes drive a qubit: schedule again, keeping their frames aligned
+    lanes = _Lanes(dict(scheduler.lanes), dict(scheduler.inversions))
+    scheduler = Scheduler(platform, program, names, lanes)
+    result = scheduler.run()
+    if (dict(scheduler.lanes), dict(scheduler.inversions)) != (
+        lanes.count,
+        lanes.inversions,
+    ):  # pragma: no cover - they do not depend on timing
+        raise CompilationError("The drive lanes changed between scheduling passes.")
+    return result

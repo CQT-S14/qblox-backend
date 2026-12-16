@@ -26,6 +26,11 @@ A conditional block of duration ``D`` with ``n`` real-time instructions is emitt
     set_cond 0, 0, 0, 4
 
 which lasts ``D + 4`` ns whatever the outcome.
+
+Phases are applied by the NCO of drive sequencers, so one waveform per calibrated pulse
+is enough. ``set_ph_delta`` only acts on the next ``play`` or ``upd_param``, and it is
+lost if that instruction is skipped: shifts are accumulated by :class:`_Writer`, emitted
+right before such an instruction, and never carried across the border of a block.
 """
 
 from __future__ import annotations
@@ -37,13 +42,14 @@ from typing import Any
 
 import numpy as np
 
-from . import ir
+from . import gates, ir
 from .configuration import GRID, PlatformConfig
 from .schedule import (
     Block,
     DrivePulse,
     FluxPulse,
     LatchReset,
+    PhaseShift,
     Readout,
     Resource,
     Schedule,
@@ -56,6 +62,8 @@ PREAMBLE = 2 * GRID
 """Duration of the per-shot preamble (phase reset and counters reset)."""
 WAVEFORM_MEMORY = 2**14
 NCO_RANGE = 500e6
+PHASE_STEPS = 1_000_000_000
+"""Steps of ``set_ph_delta`` in a turn."""
 QRC_LO_GRID = 100e6
 QRC_LO_RANGE = (0.5e9, 10.1e9)
 
@@ -220,6 +228,8 @@ class _Writer:
         self.lines: list[str] = []
         self.time = 0
         self.rt_count = 0
+        self.phase = 0.0
+        """Phase shift (rad) to be applied by the next ``play`` or ``upd_param``."""
 
     def emit(self, text: str, comment: str = "") -> None:
         self.lines.append(f"    {text:<32}" + (f"# {comment}" if comment else ""))
@@ -233,6 +243,24 @@ class _Writer:
         self.time += duration
         self.rt_count += 1
 
+    def shift_phase(self, delta: float) -> None:
+        self.phase = gates.wrap(self.phase + delta)
+
+    @property
+    def phase_steps(self) -> int:
+        return round(self.phase / (2 * math.pi) * PHASE_STEPS) % PHASE_STEPS
+
+    def apply_phase(self) -> bool:
+        """Attach the pending phase shift to the next instruction, if there is any."""
+        steps, self.phase = self.phase_steps, 0.0
+        if steps:
+            self.emit(f"set_ph_delta {steps}", f"{360 * steps / PHASE_STEPS:.4f} deg")
+        return bool(steps)
+
+    def check_phase(self, where: str) -> None:
+        if self.phase_steps:
+            raise CodegenError(f"Phase shift not applied at the {where}.")
+
     def wait(self, duration: int, comment: str = "") -> None:
         if duration < 0:
             raise CodegenError(f"Negative wait {duration}: overlapping operations.")
@@ -240,7 +268,9 @@ class _Writer:
             chunk = min(duration, MAX_IMMEDIATE - MAX_IMMEDIATE % GRID)
             if duration - chunk and duration - chunk < GRID:
                 chunk -= GRID
-            self.rt("wait", duration=chunk, comment=comment)
+            # ``wait`` does not apply phase shifts
+            instruction = "upd_param" if self.apply_phase() else "wait"
+            self.rt(instruction, duration=chunk, comment=comment)
             duration -= chunk
 
     def until(self, time: int) -> None:
@@ -276,15 +306,16 @@ def _emit_op(w: _Writer, op: TimedOp, ctx: _Context) -> None:
             beta = d.drag_beta
         else:
             raise CodegenError(f"No calibrated RX pulse for angle {op.op.theta:g} on {name}")
-        env = (
-            amplitude
-            * np.exp(1j * op.op.phi)
-            * drag(samples, rel_sigma, beta, d.waveform)
-        )
-        key = ("drive", round(op.op.theta, 9), round(op.op.phi, 9))
+        env = amplitude * drag(samples, rel_sigma, beta, d.waveform)
+        key = ("drive", round(op.op.theta, 9))
         i, qq = ctx.waveforms.add(key, env.real, env.imag)
         comment = f"Rxy({op.op.theta:.4f}, {op.op.phi:.4f})"
+        w.shift_phase(op.op.phi)
+        w.apply_phase()
         w.rt("play", i, qq, duration=op.duration, comment=comment)
+        w.shift_phase(-op.op.phi)
+    elif isinstance(op.op, PhaseShift):
+        w.shift_phase(op.op.delta)
     elif isinstance(op.op, FluxPulse):
         values = np.zeros(op.duration)
         values[op.op.leading_idle:op.op.leading_idle + op.op.pulse_duration] = op.op.amplitude
@@ -313,6 +344,7 @@ def _emit_op(w: _Writer, op: TimedOp, ctx: _Context) -> None:
 def _emit_block(w: _Writer, block: Block, r: Resource, ctx: _Context) -> None:
     guard = block.guards[r]
     w.until(block.start)
+    w.check_phase(f"start of a conditional block on {r}")
     w.emit(
         f"set_cond 1, {guard.mask}, {guard.operator.value}, {GRID}",
         f"if {ir.describe(block.condition)}",
@@ -321,6 +353,7 @@ def _emit_block(w: _Writer, block: Block, r: Resource, ctx: _Context) -> None:
     for op in sorted((o for o in block.ops if o.resource == r), key=lambda o: o.start):
         _emit_op(w, op, ctx)
     w.until(block.start + block.duration)
+    w.check_phase(f"end of a conditional block on {r}")
     # n instructions: D ns if executed, else n * 4 ns; the filler makes both D + 4
     n = w.rt_count - start_count
     filler = block.duration - GRID * n + GRID

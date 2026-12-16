@@ -133,6 +133,33 @@ def test_too_slow_feedback_is_detected():
         compiled(source, latency=1000)
 
 
+CONDITIONAL_CZ = """OPENQASM 3.0; include "stdgates.inc";
+    qubit[3] q; bit m; bit[2] out;
+    h q[2]; m = measure q[2];
+    h q[0]; h q[1];
+    if (m) { cz q[0], q[1]; }
+    h q[1];
+    out[0] = measure q[0]; out[1] = measure q[1];"""
+
+
+def test_conditional_cz_waits_for_the_trigger_on_the_flux_clock():
+    """QRC shots start later than QCM ones, hence so do the triggers they send."""
+    _, sched = assert_same_distribution(CONDITIONAL_CZ)
+    alignment = lab_config().timing.qrc_qcm_output_alignment
+    assert alignment > 0
+    (block,) = [b for b in sched.blocks if any(r[0] == "flux" for r in b.guards)]
+    assert block.start >= sched.events[0].ready + alignment
+
+
+def test_conditional_cz_after_a_counter_reset():
+    """The counters of flux sequencers are cleared after the earlier trigger arrived."""
+    assert_same_distribution("""OPENQASM 3.0; include "stdgates.inc";
+        qubit[3] q; bit a; bit b; bit[2] out;
+        h q[2]; a = measure q[2]; if (a) { cz q[0], q[1]; }
+        h q[2]; b = measure q[2]; h q[0]; h q[1]; if (b) { cz q[0], q[1]; }
+        h q[1]; out[0] = measure q[0]; out[1] = measure q[1];""")
+
+
 def test_reset_statement():
     counts, _ = assert_same_distribution(
         """OPENQASM 3.0; include "stdgates.inc";
@@ -341,6 +368,8 @@ def test_qibo_circuits(name, compatible):
 def test_teleportation_is_exact():
     counts, sched = compiled(teleportation().to_qasm3())
     assert counts["check"] == Counter({"0": SHOTS})
-    # Z correction inside a branch is physical: two pi pulses
+    # the Z correction inside a branch is virtual: no pulse is played
     z_block = [b for b in sched.blocks if b.ops][-1]
-    assert all(math.isclose(op.op.theta, math.pi) for op in z_block.ops)
+    (shift,) = [op.op for op in z_block.ops]
+    assert isinstance(shift, schedule.PhaseShift)
+    assert math.isclose(abs(shift.delta), math.pi)

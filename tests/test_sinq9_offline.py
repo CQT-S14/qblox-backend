@@ -12,7 +12,7 @@ from qblox_backend import QbloxBackend
 from qblox_backend.calibration.readout import reference_circuit
 from qblox_backend.calibration.readout import calibrate_readout
 from qblox_backend.configuration import load_platform
-from qblox_compiler.schedule import DrivePulse
+from qblox_compiler.schedule import PhaseShift
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -143,7 +143,7 @@ def test_qrc_qcm_output_alignment_for_sinq9_cz_only():
 
 
 @pytest.mark.parametrize("pair", (("q3", "q4"), ("q4", "q5"),
-                                   ("q5", "q6"), ("q6", "q7")))
+                                   ("q5", "q6"), ("q6", "q7"), ("q4", "q9")))
 def test_cz_virtual_z_advances_post_gate_drive_phase_like_qibolab(pair):
     backend = QbloxBackend(configuration_path=CONFIG, physical_qubits=pair)
     circuit = Circuit(2)
@@ -152,12 +152,17 @@ def test_cz_virtual_z_advances_post_gate_drive_phase_like_qibolab(pair):
     circuit.add(gates.X(1))
     circuit.add(gates.M(0, 1))
     prepared = backend.prepare_circuit(circuit, nshots=10)
-    phases = {op.resource[1]: op.op.phi for op in prepared.schedule.ops
-              if isinstance(op.op, DrivePulse)}
+    phases = {op.resource[1]: op.op.delta for op in prepared.schedule.ops
+              if isinstance(op.op, PhaseShift)}
     correction = backend.configuration.cz_for(*pair).phase_corrections
     for qubit in pair:
         assert math.cos(phases[qubit]) == pytest.approx(math.cos(correction[qubit]))
         assert math.sin(phases[qubit]) == pytest.approx(math.sin(correction[qubit]))
+        # QiboLab emits ``set_ph_delta int(correction / 2 pi % 1 * 1e9)`` before the pulse
+        program = next(s.program for s in prepared.compiled.sequencers
+                       if s.resource == ("drive", qubit, 0))
+        steps = int(program.split("set_ph_delta")[1].split()[0])
+        assert steps == pytest.approx(correction[qubit] / (2 * math.pi) % 1 * 1e9, abs=1)
 
 
 @pytest.mark.parametrize("placement", (("q3", "q4", "q9"), ("q3", "q4", "q5", "q6", "q7")))
