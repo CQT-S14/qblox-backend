@@ -1,9 +1,10 @@
-"""Screen the q3-q4 and q4-q9 CZ pulses, only from a reserved Slurm job.
+"""Measure the phases of the CZs of a placement, only from a reserved Slurm job.
 
 Default mode compiles and dummy-assembles every circuit without hardware access.
 ``--run`` additionally requires the matching Slurm reservation and performs
-fresh SSRO before any physical CZ experiment. The result is a screening record,
-not an independent CZ fidelity estimate.
+fresh SSRO before any physical CZ experiment. The phases of both qubits and the
+conditional phase are fitted from Ramsey scans (cf. qblox_backend.calibration.cz).
+They do not include the incoherent errors of the gate: this is not a fidelity.
 """
 
 import argparse
@@ -14,11 +15,13 @@ import re
 import subprocess
 import sys
 
-from qibo import Circuit, gates
 import qibo
 
 from qblox_backend.calibration import calibrate_readout, stable_readout_session
 from qblox_backend.calibration.acquisition import capture_circuit
+from qblox_backend.calibration.cz import (
+    SCAN_PHASES, assess_direction, assess_pair, ramsey_circuit,
+)
 from qblox_backend.calibration.readout import assess_verification, reference_circuit
 
 
@@ -29,14 +32,15 @@ PAIRS = ((0, 1), (1, 2))
 CHAIN_PLACEMENT = ("q3", "q4", "q5", "q6", "q7")
 CHAIN_PAIRS = ((0, 1), (1, 2), (2, 3), (3, 4))
 SHOTS = 1000
+BRANCHES = ("eo-2qgates-paul-calibration", "cz-fix")
 
 
 def branch_guard():
     branch = subprocess.check_output(
         ["git", "-C", str(ROOT), "branch", "--show-current"], text=True
     ).strip()
-    if branch != "eo-2qgates-paul-calibration":
-        raise RuntimeError(f"Expected sinq9 feature branch; found {branch!r}")
+    if branch not in BRANCHES:
+        raise RuntimeError(f"Expected one of the branches {BRANCHES}; found {branch!r}")
     if Path(sys.prefix).name != ".venv_2qgates":
         raise RuntimeError("Run with the dedicated .venv_2qgates/bin/python")
 
@@ -59,27 +63,18 @@ def slurm_guard():
     return job_id, reservation
 
 
-def trial(control, target, prepared_control, use_cz, nqubits=3):
-    circuit = Circuit(nqubits)
-    if prepared_control:
-        circuit.add(gates.X(control))
-    circuit.add(gates.H(target))
-    if use_cz:
-        circuit.add(gates.CZ(control, target))
-    circuit.add(gates.H(target))
-    circuit.add(gates.M(control, register_name="control"))
-    circuit.add(gates.M(target, register_name="target"))
-    return circuit
-
-
-def trials(placement=PLACEMENT, pairs=PAIRS):
+def scans(placement=PLACEMENT, pairs=PAIRS):
+    """Yield ``(pair, target, use_cz, excited, circuits)``, with a circuit per phase."""
     for left, right in pairs:
         for control, target in ((left, right), (right, left)):
-            for prepared_control, use_cz in ((0, True), (1, False), (1, True)):
-                label = f"{placement[control]}_to_{placement[target]}_c{prepared_control}_{'cz' if use_cz else 'reference'}"
-                yield label, control, target, prepared_control, use_cz, trial(
-                    control, target, prepared_control, use_cz, len(placement)
-                )
+            for use_cz in (False, True):
+                for excited in (False, True):
+                    circuits = [
+                        ramsey_circuit(len(placement), control, target, excited=excited,
+                                       use_cz=use_cz, phase=phase)
+                        for phase in SCAN_PHASES
+                    ]
+                    yield (left, right), target, use_cz, excited, circuits
 
 
 def save_record(record, job_id):
@@ -133,20 +128,23 @@ def main():
         target="cluster" if args.run else "emulator",
     )
     backend = qibo.get_backend()
-    planned = list(trials(placement, pairs))
-    for label, _, _, _, _, circuit in planned:
-        backend.prepare_circuit(circuit, nshots=SHOTS, preflight=True)
-        print(f"QBLOX_PAIR_PREFLIGHT={label}", flush=True)
+    planned = list(scans(placement, pairs))
+    for pair, target, use_cz, excited, circuits in planned:
+        for circuit in circuits:
+            backend.prepare_circuit(circuit, nshots=SHOTS, preflight=True)
+        label = "-".join(placement[q] for q in pair)
+        print(f"QBLOX_PAIR_PREFLIGHT={label} target={placement[target]} "
+              f"cz={int(use_cz)} control={int(excited)}", flush=True)
     if not args.run:
-        print(f"QBLOX_PAIR_OFFLINE_READY={len(planned)}", flush=True)
+        print(f"QBLOX_PAIR_OFFLINE_READY={sum(len(p[-1]) for p in planned)}", flush=True)
         return
 
     with stable_readout_session(backend):
         # Each placed qubit must pass fresh reference acquisition and verification.
         ssro = calibrate_readout(backend)
         record = {
-            "schema": 1,
-            "purpose": "CZ conditional-phase screening, not gate fidelity",
+            "schema": 2,
+            "purpose": "CZ phases from Ramsey scans, not gate fidelity",
             "job_id": job_id,
             "reservation": reservation,
             "graph": args.graph,
@@ -157,41 +155,47 @@ def main():
             "ssro": ssro,
             "ssro_recheck": {},
             "ssro_final_recheck": {},
-            "trials": [],
+            "scan_phases": SCAN_PHASES,
+            "shots": SHOTS,
+            "scans": [],
+            "pairs": {},
         }
         save_record(record, job_id)
         # A different qubit's program can reconfigure shared QRC paths. Verify
         # each saved classifier before and after the full graph screen.
         recheck_readout(backend, placement, ssro, record, job_id, "before")
-        for label, control, target, prepared_control, use_cz, circuit in planned:
-            # Recheck ownership before each hardware execution. A direct connection
-            # from another machine still requires human coordination.
-            slurm_guard()
-            result = circuit(nshots=SHOTS)
-            counts = result.register_frequencies()
-            control_counts = dict(counts["control"])
-            target_counts = dict(counts["target"])
-            observed = {
-                "label": label,
-                "control": placement[control],
-                "target": placement[target],
-                "prepared_control": prepared_control,
-                "cz": use_cz,
-                "shots": result.nshots,
-                "control_counts": control_counts,
-                "target_counts": target_counts,
-                "joint_counts": dict(result.joint_frequencies(registers=("control", "target"))),
-                "target_one_fraction": target_counts.get("1", 0) / result.nshots,
-            }
-            record["trials"].append(observed)
+        counts = {}
+        for pair, target, use_cz, excited, circuits in planned:
+            ones = []
+            for circuit in circuits:
+                # Recheck ownership before each hardware execution. A direct connection
+                # from another machine still requires human coordination.
+                slurm_guard()
+                result = circuit(nshots=SHOTS)
+                ones.append(int(result.register_frequencies()["target"].get("1", 0)))
+            counts.setdefault((pair, target), {False: {}, True: {}})[use_cz][excited] = ones
+            record["scans"].append({
+                "pair": [placement[q] for q in pair], "target": placement[target],
+                "cz": use_cz, "prepared_control": int(excited), "target_ones": ones,
+            })
             save_record(record, job_id)
-            print("QBLOX_PAIR_SCREEN=" + json.dumps(observed, allow_nan=False), flush=True)
-            # Screening thresholds only: these are not CZ fidelity estimates.
-            if (prepared_control == 0 and use_cz and observed["target_one_fraction"] > .30
-                    or prepared_control == 1 and not use_cz and observed["target_one_fraction"] > .20
-                    or prepared_control == 1 and use_cz and observed["target_one_fraction"] < .60):
-                raise RuntimeError(f"CZ screening contrast failed for {label}; remaining pulses stopped")
+            if any(len(counts.get((pair, q), {}).get(cz, {})) < 2
+                   for q in pair for cz in (False, True)):
+                continue
+            names = tuple(placement[q] for q in pair)
+            report = assess_pair(
+                names,
+                {placement[q]: assess_direction(counts[pair, q], SHOTS) for q in pair},
+                backend.configuration.cz_for(*names).phase_corrections,
+            )
+            record["pairs"]["-".join(names)] = report
+            save_record(record, job_id)
+            print("QBLOX_PAIR_PHASES=" + json.dumps(
+                {"pair": names, **report}, allow_nan=False), flush=True)
         recheck_readout(backend, placement, ssro, record, job_id, "after")
+    failed = [name for name, report in record["pairs"].items() if not report["passed"]]
+    if failed:
+        raise RuntimeError(f"CZ phases out of tolerance: {', '.join(failed)}")
 
 
 if __name__ == "__main__":

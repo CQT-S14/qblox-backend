@@ -60,20 +60,14 @@ def check_pair_record(job_id, experiment):
         raise RuntimeError("Pair screen placement or readout recheck is incomplete")
     if not all(r["passed"] for r in record["ssro_recheck"].values()):
         raise RuntimeError("Pair screen readout verification failed")
+    if record.get("schema") != 2:
+        raise RuntimeError("Pair screen predates the phase scans; repeat it")
     required = ("q3-q4",) if experiment == "tgate" else ("q3-q4", "q4-q9")
     for pair in required:
-        a, b = pair.split("-")
-        for control, target in ((a, b), (b, a)):
-            for prepared, use_cz in ((0, True), (1, False), (1, True)):
-                expected = f"{control}_to_{target}_c{prepared}_{'cz' if use_cz else 'reference'}"
-                rows = [r for r in record["trials"] if r["label"] == expected]
-                if len(rows) != 1:
-                    raise RuntimeError(f"Missing pair-screen control: {expected}")
-                fraction = rows[0]["target_one_fraction"]
-                if (prepared == 0 and use_cz and fraction > .30
-                        or prepared == 1 and not use_cz and fraction > .20
-                        or prepared == 1 and use_cz and fraction < .60):
-                    raise RuntimeError(f"Pair-screen control failed: {expected}")
+        if pair not in record["pairs"]:
+            raise RuntimeError(f"Missing pair screen: {pair}")
+        if not record["pairs"][pair]["passed"]:
+            raise RuntimeError(f"Pair screen failed: {pair}")
     return path
 
 

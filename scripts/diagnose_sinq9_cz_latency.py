@@ -4,12 +4,13 @@ import argparse
 import json
 
 import qibo
+from qibo import Circuit, gates
 
 from qblox_backend.calibration import calibrate_readout
 from qblox_backend.calibration.acquisition import SessionCaptureReadout, capture_circuit
 from qblox_backend.calibration.readout import assess_verification, reference_circuit
 from qblox_backend.pipeline import _preflight
-from validate_sinq9_pairs import CONFIG, PLACEMENT, ROOT, branch_guard, slurm_guard, trial
+from validate_sinq9_pairs import CONFIG, PLACEMENT, ROOT, branch_guard, slurm_guard
 
 
 QRC_DELAY_NS = 280  # installed QiboLab: (110 + 340) ns QCM - 170 ns QRC
@@ -39,6 +40,19 @@ def align_qrc_qcm(compiled, config):
         seq.program = "\n".join(lines) + "\n"
     compiled.shot_duration += QRC_DELAY_NS
     return True
+
+
+def trial(control, target, prepared_control, use_cz, nqubits=3):
+    circuit = Circuit(nqubits)
+    if prepared_control:
+        circuit.add(gates.X(control))
+    circuit.add(gates.H(target))
+    if use_cz:
+        circuit.add(gates.CZ(control, target))
+    circuit.add(gates.H(target))
+    circuit.add(gates.M(control, register_name="control"))
+    circuit.add(gates.M(target, register_name="target"))
+    return circuit
 
 
 class AlignedSession(SessionCaptureReadout):
