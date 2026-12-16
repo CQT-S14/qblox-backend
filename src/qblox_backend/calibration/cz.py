@@ -2,13 +2,18 @@
 
 ``H - CZ - H`` on the target gives ``P(1) = (1 - cos(phase)) / 2``, which is flat around
 the ideal phases 0 and pi: a cut on ``P(1)`` accepts errors of tens of degrees. Here the
-phase of the second pulse is scanned instead, and the phase is fitted, for both states of
-the control qubit. With the control in 0 the target phase should be 0 (otherwise the
-virtual-Z correction of the target is wrong), and with the control in 1 it should
-increase by pi (otherwise the flux pulse is).
+phase of the second pulse is scanned instead, and the phase of the oscillation is fitted.
 
-Readout and preparation errors reduce the contrast of the scans, not their phase. The
-same scans without CZ tell apart the errors that are not due to it.
+The control starts in a superposition and is measured directly, so every circuit probes
+both of its states, told apart by its outcome. In the shots with the control in 0 the
+target phase should be 0 (otherwise the virtual-Z correction of the target is wrong), and
+with the control in 1 it should increase by pi (otherwise the flux pulse is). A scan has
+three phases, the minimum that determines offset, contrast and phase: a pair takes six
+circuits, three per direction.
+
+Readout errors of the target reduce the contrast, not the phase. Those of the control mix
+oscillations that are almost opposite, with the same effect. The contrast expected from
+the fresh readout calibration replaces a reference without CZ.
 """
 
 import math
@@ -16,28 +21,25 @@ import math
 import numpy as np
 from qibo import Circuit, gates
 
-SCAN_PHASES = tuple(2 * math.pi * k / 8 for k in range(8))
+SCAN_PHASES = tuple(2 * math.pi * k / 3 for k in range(3))
 TOLERANCE_DEGREES = 10.0
 """Largest accepted error of each phase. An error of 10 degrees on the conditional phase
 alone is an average gate infidelity of 0.5%, on all the three phases of a CZ of 3%."""
 MAX_UNCERTAINTY_DEGREES = 3.0
-MIN_REFERENCE_CONTRAST = 0.6
 MIN_CONTRAST_RATIO = 0.85
-"""Contrast with CZ over the one without: leakage and dephasing during the gate."""
+"""Measured contrast over the one expected from readout errors only."""
 
 
 def _wrap(angle: float) -> float:
     return math.remainder(angle, 2 * math.pi)
 
 
-def ramsey_circuit(nqubits, control, target, *, excited, use_cz, phase):
-    """Measure the phase of ``target``, with ``control`` prepared in 0 or 1."""
+def ramsey_circuit(nqubits, control, target, phase):
+    """Measure the phase of ``target`` after a CZ, for both states of ``control``."""
     circuit = Circuit(nqubits)
-    if excited:
-        circuit.add(gates.X(control))
+    circuit.add(gates.H(control))
     circuit.add(gates.H(target))
-    if use_cz:
-        circuit.add(gates.CZ(control, target))
+    circuit.add(gates.CZ(control, target))
     circuit.add(gates.RZ(target, phase))
     circuit.add(gates.H(target))
     circuit.add(gates.M(control, register_name="control"))
@@ -48,12 +50,13 @@ def ramsey_circuit(nqubits, control, target, *, excited, use_cz, phase):
 def fit_phase(phases, ones, shots):
     """Fit ``P(1) = offset - contrast / 2 * cos(phase + angle)`` to a scan.
 
-    ``ones`` are the counts of 1 at every phase, out of ``shots``. Returns the angle and
-    its statistical uncertainty in radians, the contrast and the reduced chi square.
+    ``ones`` are the counts of 1 at every phase, out of ``shots`` (a number, or one per
+    phase). Returns the angle and its statistical uncertainty in radians, and the contrast.
     """
     phases, ones = np.asarray(phases, float), np.asarray(ones, float)
-    if phases.shape != ones.shape or len(phases) < 4 or shots <= 0:
-        raise ValueError("A phase scan needs at least 4 points, with their counts")
+    shots = np.broadcast_to(np.asarray(shots, float), phases.shape)
+    if phases.shape != ones.shape or len(phases) < 3 or np.any(shots <= 0):
+        raise ValueError("A phase scan needs at least 3 points, with their counts")
     if np.any(ones < 0) or np.any(ones > shots):
         raise ValueError("Counts must be between 0 and the number of shots")
     design = np.column_stack([np.ones_like(phases), np.cos(phases), np.sin(phases)])
@@ -63,7 +66,7 @@ def fit_phase(phases, ones, shots):
     p = (ones + 1) / (shots + 2)
     weights = shots / (p * (1 - p))
     covariance = np.linalg.inv(design.T @ (weights[:, None] * design))
-    offset, a, b = covariance @ design.T @ (weights * ones / shots)
+    _, a, b = covariance @ design.T @ (weights * ones / shots)
     amplitude = math.hypot(a, b)
     if amplitude < 1e-9:
         angle, sigma = 0.0, math.inf
@@ -71,52 +74,55 @@ def fit_phase(phases, ones, shots):
         angle = math.atan2(b, -a)
         gradient = np.array([0.0, -b, a]) / amplitude**2
         sigma = math.sqrt(gradient @ covariance @ gradient)
-    residuals = ones / shots - design @ [offset, a, b]
-    return {
-        "angle": angle,
-        "sigma": sigma,
-        "contrast": 2 * amplitude,
-        "offset": float(offset),
-        "reduced_chi2": float(np.sum(weights * residuals**2) / max(len(phases) - 3, 1)),
-    }
+    return {"angle": angle, "sigma": sigma, "contrast": 2 * amplitude}
 
 
-def assess_direction(scans, shots, phases=SCAN_PHASES, tolerance=TOLERANCE_DEGREES):
+def expected_contrast(control, target):
+    """Contrast left by readout errors, for the control read in 0 and in 1.
+
+    ``control`` and ``target`` are the fractions ``(zero, one)`` of correct outcomes of
+    each qubit, prepared in 0 and in 1.
+    """
+    zero, one = control
+    visibility = sum(target) - 1
+    return [
+        visibility * (1 - 2 * wrong / (right + wrong))
+        for right, wrong in ((zero, 1 - one), (one, 1 - zero))
+    ]
+
+
+def assess_direction(counts, contrast, phases=SCAN_PHASES, tolerance=TOLERANCE_DEGREES):
     """Phases of a CZ seen by one of its qubits (the target).
 
-    ``scans[use_cz][excited]`` are the counts of the target in 1 at every phase.
+    ``counts`` has the joint counts at every phase, ``{"0 0": ..., "0 1": ...}`` with
+    the control first; ``contrast`` the output of :func:`expected_contrast`.
     """
-    fits = {
-        (cz, x): fit_phase(phases, scans[cz][x], shots)
-        for cz in (False, True)
-        for x in (False, True)
-    }
-    off, on = fits[True, False], fits[True, True]
-    target = _wrap(off["angle"])
-    conditional = _wrap(on["angle"] - off["angle"] - math.pi)
+    off, on = (
+        fit_phase(
+            phases,
+            [c.get(f"{x} 1", 0) for c in counts],
+            [c.get(f"{x} 0", 0) + c.get(f"{x} 1", 0) for c in counts],
+        )
+        for x in (0, 1)
+    )
     report = {
-        "target_phase_error_degrees": math.degrees(target),
+        "target_phase_error_degrees": math.degrees(_wrap(off["angle"])),
         "target_phase_sigma_degrees": math.degrees(off["sigma"]),
-        "conditional_phase_error_degrees": math.degrees(conditional),
+        "conditional_phase_error_degrees": math.degrees(
+            _wrap(on["angle"] - off["angle"] - math.pi)
+        ),
         "conditional_phase_sigma_degrees": math.degrees(
             math.hypot(on["sigma"], off["sigma"])
         ),
-        "reference_phase_degrees": [
-            math.degrees(_wrap(fits[False, x]["angle"])) for x in (False, True)
-        ],
-        "reference_contrast": [fits[False, x]["contrast"] for x in (False, True)],
         "contrast": [off["contrast"], on["contrast"]],
-        "reduced_chi2": [fit["reduced_chi2"] for fit in fits.values()],
+        "expected_contrast": list(contrast),
     }
     failures = []
-    if min(report["reference_contrast"]) < MIN_REFERENCE_CONTRAST:
-        failures.append("the scans without CZ have a low contrast")
-    if max(abs(v) for v in report["reference_phase_degrees"]) > tolerance:
-        failures.append("the scans without CZ are already out of phase")
-    for cz, reference in zip(report["contrast"], report["reference_contrast"]):
-        if cz < MIN_CONTRAST_RATIO * reference:
-            failures.append("the CZ reduces the contrast (leakage or dephasing)")
-            break
+    if any(
+        not measured >= MIN_CONTRAST_RATIO * expected
+        for measured, expected in zip(report["contrast"], contrast)
+    ):
+        failures.append("the contrast is low (leakage, dephasing or single-qubit gates)")
     for name in ("target", "conditional"):
         if not report[f"{name}_phase_sigma_degrees"] <= MAX_UNCERTAINTY_DEGREES:
             failures.append(f"the {name} phase is not determined accurately")

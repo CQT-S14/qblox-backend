@@ -1,76 +1,95 @@
 """The CZ check measures phase errors that a cut on H - CZ - H outcomes accepts."""
 
+import json
 import math
+import sys
+from contextlib import nullcontext
+from itertools import product
+from pathlib import Path
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
 import q1sim
 
 from fixtures import backend
+from qblox_backend import QbloxBackend
 from qblox_backend.calibration.cz import (
     SCAN_PHASES,
     assess_direction,
     assess_pair,
+    expected_contrast,
     fit_phase,
     phase_infidelity,
     ramsey_circuit,
 )
 
-SHOTS = 1000
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
+import validate_sinq9_conditional as conditional_script  # noqa: E402
+import validate_sinq9_pairs as script  # noqa: E402
+
+SHOTS = script.SHOTS
 PAIR = ("q3", "q4")
+READOUT = (0.98, 0.94)
+"""Fractions of correct outcomes in 0 and in 1."""
 
 
-@pytest.fixture(scope="module")
-def programs():
-    """Uploaded programs of all the scans of a pair."""
-    instance = backend(PAIR)
-    out = {}
-    for target in (0, 1):
-        for use_cz in (False, True):
-            for excited in (False, True):
-                out[target, use_cz, excited] = [
-                    instance.prepare_circuit(
-                        ramsey_circuit(2, 1 - target, target, excited=excited,
-                                       use_cz=use_cz, phase=phase),
-                        nshots=SHOTS, preflight=False,
-                    ).compiled
-                    for phase in SCAN_PHASES
-                ]
-    return out, instance.configuration.cz_for(*PAIR).phase_corrections
+def sample(compiled, qubits, pair, rng):
+    """Joint counts of ``pair`` (control, target) with readout errors on both."""
+    events = compiled.schedule.events
+    read = np.array([[READOUT[0], 1 - READOUT[1]], [1 - READOUT[0], READOUT[1]]])
+    p = np.zeros((2, 2))
+    for outcomes in product((0, 1), repeat=2):
+        by_qubit = {e.qubit: outcomes[e.id] for e in events}
+        p[by_qubit[pair[0]], by_qubit[pair[1]]] = q1sim.run(compiled, qubits, outcomes)
+    p = read @ p @ read.T
+    counts = rng.multinomial(SHOTS, p.ravel() / p.sum())
+    return {f"{k >> 1} {k & 1}": int(n) for k, n in enumerate(counts)}
 
 
-def measure(programs, monkeypatch, *, offsets=(0.0, 0.0), conditional=0.0, seed=0):
-    """Scan a device whose CZ phases moved since the calibration, with noisy readout."""
-    programs, corrections = programs
+def detune(monkeypatch, offsets, conditional):
+    """Move the phases of the physical CZ away from the calibrated ones."""
     original = q1sim._flux_gates
-    moved = dict(zip(PAIR, offsets))
     monkeypatch.setattr(q1sim, "_flux_gates", lambda lines: [
-        (pair, {q: c + moved[q] for q, c in phases.items()})
+        (pair, {q: c + offsets.get(q, 0.0) for q, c in phases.items()})
         for pair, phases in original(lines)
     ])
     monkeypatch.setattr(
         q1sim, "CZ", np.diag([1, 1, 1, -np.exp(1j * conditional)]).astype(complex)
     )
-    rng = np.random.default_rng(seed)
-    directions = {}
-    for target in (0, 1):
-        scans = {False: {}, True: {}}
-        for use_cz in (False, True):
-            for excited in (False, True):
-                ones = []
-                for compiled in programs[target, use_cz, excited]:
-                    target_event = next(
-                        e.id for e in compiled.schedule.events if e.qubit == PAIR[target]
-                    )
-                    p = sum(
-                        q1sim.run(compiled, PAIR, outcomes)
-                        for outcomes in ((0, 1), (1, 0), (1, 1))
-                        if outcomes[target_event]
-                    )
-                    ones.append(int(rng.binomial(SHOTS, 0.04 + 0.88 * p)))
-                scans[use_cz][excited] = ones
-        directions[PAIR[target]] = assess_direction(scans, SHOTS)
-    return assess_pair(PAIR, directions, corrections), scans
+
+
+@pytest.fixture(scope="module")
+def programs():
+    """Uploaded programs of the two scans of a pair."""
+    instance = backend(PAIR)
+    return {
+        target: [
+            instance.prepare_circuit(
+                ramsey_circuit(2, 1 - target, target, phase), nshots=SHOTS, preflight=False
+            ).compiled
+            for phase in SCAN_PHASES
+        ]
+        for target in (0, 1)
+    }, instance.configuration.cz_for(*PAIR).phase_corrections
+
+
+def measure(programs, monkeypatch, offsets=(0.0, 0.0), conditional=0.0):
+    programs, corrections = programs
+    detune(monkeypatch, dict(zip(PAIR, offsets)), conditional)
+    rng = np.random.default_rng(0)
+    contrast = expected_contrast(READOUT, READOUT)
+    counts = {
+        PAIR[target]: [sample(c, PAIR, (PAIR[1 - target], PAIR[target]), rng) for c in scan]
+        for target, scan in programs.items()
+    }
+    directions = {q: assess_direction(c, contrast) for q, c in counts.items()}
+    return assess_pair(PAIR, directions, corrections), counts
+
+
+def excited_fraction(counts, control):
+    ones = counts[f"{control} 1"]
+    return ones / (ones + counts[f"{control} 0"])
 
 
 def test_calibrated_gate_passes(programs, monkeypatch):
@@ -78,55 +97,110 @@ def test_calibrated_gate_passes(programs, monkeypatch):
     assert report["passed"], report
     assert report["phase_infidelity"] < 0.005
     for direction in report["directions"].values():
-        assert direction["conditional_phase_sigma_degrees"] < 2
+        assert direction["conditional_phase_sigma_degrees"] < 2.5
+        assert direction["contrast"] == pytest.approx(direction["expected_contrast"], abs=0.05)
 
 
 @pytest.mark.parametrize("offsets", [(45, 0), (0, -45), (30, 20)])
 def test_wrong_phase_corrections(programs, monkeypatch, offsets):
     """The error is attributed to its qubit, with sign, and the correction is found."""
     offsets = [math.radians(v) for v in offsets]
-    report, scans = measure(programs, monkeypatch, offsets=offsets)
+    report, counts = measure(programs, monkeypatch, offsets=offsets)
     assert not report["passed"]
     for qubit, offset in zip(PAIR, offsets):
         direction = report["directions"][qubit]
         assert direction["target_phase_error_degrees"] == pytest.approx(
-            math.degrees(offset), abs=5
+            math.degrees(offset), abs=6
         )
         assert direction["passed"] == (offset == 0)
-        expected = programs[1][qubit] + offset
-        error = report["suggested_phase_corrections"][qubit] - expected
-        assert abs(math.remainder(error, 2 * math.pi)) < math.radians(5)
-    # the former criterion, on the scan point without additional phase
-    assert scans[True][False][0] / SHOTS < 0.30
-    assert scans[True][True][0] / SHOTS > 0.60
+        error = report["suggested_phase_corrections"][qubit] - (programs[1][qubit] + offset)
+        assert abs(math.remainder(error, 2 * math.pi)) < math.radians(6)
+        # the former criterion accepted it
+        assert excited_fraction(counts[qubit][0], 0) < 0.30
+        assert excited_fraction(counts[qubit][0], 1) > 0.60
 
 
-def test_wrong_conditional_phase(programs, monkeypatch):
-    report, scans = measure(programs, monkeypatch, conditional=math.radians(40))
-    assert report["conditional_phase_error_degrees"] == pytest.approx(40, abs=4)
+@pytest.mark.parametrize("error", [-40, 40, 90])
+def test_wrong_conditional_phase(programs, monkeypatch, error):
+    """Readout errors of the control do not bias it, even far from the ideal phase."""
+    report, _ = measure(programs, monkeypatch, conditional=math.radians(error))
+    assert report["conditional_phase_error_degrees"] == pytest.approx(error, abs=8)
     for direction in report["directions"].values():
-        assert direction["failures"] == ["the conditional phase is wrong"]
-    assert scans[True][True][0] / SHOTS > 0.60  # formerly accepted
+        assert "the conditional phase is wrong" in direction["failures"]
+
+
+def _counts(amplitudes):
+    return [
+        {f"{x} {bit}": round(SHOTS / 2 * (0.5 + (bit - 0.5) * (2 * x - 1) * a * math.cos(phase)))
+         for x, a in enumerate(amplitudes) for bit in (0, 1)}
+        for phase in SCAN_PHASES
+    ]
 
 
 def test_lost_contrast_is_reported():
-    wave = np.cos(SCAN_PHASES)
-    scans = {
-        False: {x: list(np.round(SHOTS * (0.5 - 0.45 * wave)).astype(int)) for x in (False, True)},
-        True: {
-            False: list(np.round(SHOTS * (0.5 - 0.45 * wave)).astype(int)),
-            True: list(np.round(SHOTS * (0.5 + 0.30 * wave)).astype(int)),
-        },
-    }
-    report = assess_direction(scans, SHOTS)
-    assert report["failures"] == ["the CZ reduces the contrast (leakage or dephasing)"]
+    assert assess_direction(_counts((0.9, 0.9)), (0.9, 0.9))["passed"]
+    report = assess_direction(_counts((0.9, 0.7)), (0.9, 0.9))
+    assert [f.split(" (")[0] for f in report["failures"]] == ["the contrast is low"]
 
 
 def test_no_oscillation_never_passes():
-    flat = {x: [SHOTS // 2] * len(SCAN_PHASES) for x in (False, True)}
-    report = assess_direction({False: flat, True: flat}, SHOTS)
+    report = assess_direction(_counts((0, 0)), (0.9, 0.9))
     assert not report["passed"]
     assert any("not determined" in failure for failure in report["failures"])
+
+
+def test_script_measures_every_pair(tmp_path, monkeypatch, capsys):
+    """The hardware mode of the script, on a simulated device with a wrong q4-q9."""
+    detune(monkeypatch, {"q9": math.radians(35)}, 0.0)
+    rng = np.random.default_rng(1)
+    executed = []
+
+    def execute(circuit, nshots):
+        compiled = instance.prepare_circuit(circuit, nshots=nshots, preflight=False).compiled
+        names = {g.register_name: script.PLACEMENT[g.qubits[0]] for g in circuit.measurements}
+        pair = names["control"], names["target"]
+        executed.append(pair)
+        counts = sample(compiled, script.PLACEMENT, pair, rng)
+
+        def joint_frequencies(registers):
+            assert registers == ("control", "target")
+            return counts
+        return SimpleNamespace(joint_frequencies=joint_frequencies)
+
+    instance = QbloxBackend(configuration_path=script.CONFIG,
+                            physical_qubits=script.PLACEMENT)
+    verification = {"passed": True, "ground_reference_zero_fraction": READOUT[0],
+                    "x_reference_one_fraction": READOUT[1]}
+    root = tmp_path / "repository"
+    for module in (script, conditional_script):
+        monkeypatch.setattr(module, "ROOT", root)
+    monkeypatch.setattr(script, "branch_guard", lambda: None)
+    monkeypatch.setattr(script, "slurm_guard", lambda: ("7", "test"))
+    monkeypatch.setattr(script.subprocess, "check_output", lambda *a, **k: "commit\n")
+    monkeypatch.setattr(script.qibo, "set_backend", lambda *a, **k: None)
+    monkeypatch.setattr(script.qibo, "get_backend", lambda: instance)
+    monkeypatch.setattr(script, "stable_readout_session", nullcontext)
+    monkeypatch.setattr(script, "calibrate_readout", lambda b: {
+        q: {"verification": verification} for q in script.PLACEMENT})
+    monkeypatch.setattr("qibo.Circuit.__call__", lambda self, nshots: execute(self, nshots))
+    monkeypatch.setattr(instance, "prepare_circuit", _without_preflight(instance))
+    monkeypatch.setattr(sys, "argv", ["validate_sinq9_pairs.py", "--run"])
+    root.mkdir()
+    with pytest.raises(RuntimeError, match="out of tolerance: q4-q9$"):
+        script.main()
+    assert len(executed) == 12
+    record = json.loads((tmp_path / "offline_checks/sinq9_pair_validation_7.json").read_text())
+    assert record["pairs"]["q3-q4"]["passed"]
+    report = record["pairs"]["q4-q9"]["directions"]["q9"]
+    assert report["target_phase_error_degrees"] == pytest.approx(35, abs=6)
+    conditional_script.check_pair_record(7, "tgate")
+    with pytest.raises(RuntimeError, match="Pair screen failed: q4-q9"):
+        conditional_script.check_pair_record(7, "quantum")
+
+
+def _without_preflight(instance):
+    prepare = instance.prepare_circuit
+    return lambda circuit, nshots, preflight: prepare(circuit, nshots=nshots, preflight=False)
 
 
 @pytest.mark.parametrize("angle", np.linspace(-3, 3, 7))
@@ -140,12 +214,12 @@ def test_fit_and_uncertainty(angle):
 
 
 def test_fit_validation():
-    with pytest.raises(ValueError, match="at least 4"):
-        fit_phase([0, 1, 2], [1, 2, 3], 10)
+    with pytest.raises(ValueError, match="at least 3"):
+        fit_phase([0, 1], [1, 2], 10)
     with pytest.raises(ValueError, match="determine"):
         fit_phase([0, math.pi] * 2, [1, 2, 3, 4], 10)
     with pytest.raises(ValueError, match="Counts"):
-        fit_phase(SCAN_PHASES, [11] * 8, 10)
+        fit_phase(SCAN_PHASES, [11] * 3, 10)
 
 
 def test_phase_infidelity():

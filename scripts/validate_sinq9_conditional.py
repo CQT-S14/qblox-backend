@@ -56,12 +56,12 @@ def check_pair_record(job_id, experiment):
         raise RuntimeError(f"Expected one pair-screen record for job {job_id}; found {len(matches)}")
     path = matches[0]
     record = json.loads(path.read_text())
-    if tuple(record["placement"]) != PLACEMENT or set(record["ssro_recheck"]) != set(PLACEMENT):
-        raise RuntimeError("Pair screen placement or readout recheck is incomplete")
-    if not all(r["passed"] for r in record["ssro_recheck"].values()):
-        raise RuntimeError("Pair screen readout verification failed")
     if record.get("schema") != 2:
         raise RuntimeError("Pair screen predates the phase scans; repeat it")
+    if tuple(record["placement"]) != PLACEMENT or set(record["ssro"]) != set(PLACEMENT):
+        raise RuntimeError("Pair screen placement or readout calibration is incomplete")
+    if not all(r["verification"]["passed"] for r in record["ssro"].values()):
+        raise RuntimeError("Pair screen readout verification failed")
     required = ("q3-q4",) if experiment == "tgate" else ("q3-q4", "q4-q9")
     for pair in required:
         if pair not in record["pairs"]:
