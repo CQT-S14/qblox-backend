@@ -77,3 +77,4 @@ environments are staged. The editable notebooks check the server branch and
 use the server `.venv_2qgates` explicitly. The existing `.venv` belongs to the
 single-qubit workflow. See [environment.md](environment.md) for the server assembler
 compatibility setup.
+ 
