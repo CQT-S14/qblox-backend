@@ -35,8 +35,8 @@ def branch_guard():
     branch = subprocess.check_output(
         ["git", "-C", str(ROOT), "branch", "--show-current"], text=True
     ).strip()
-    if branch != "eo-2qgates-paul-calibration":
-        raise RuntimeError(f"Expected sinq9 feature branch; found {branch!r}")
+    if branch not in ("main", "eo-2qgates-paul-calibration"):
+        raise RuntimeError(f"Expected main or eo-2qgates-paul-calibration; found {branch!r}")
     if Path(sys.prefix).name != ".venv_2qgates":
         raise RuntimeError("Run with the dedicated .venv_2qgates/bin/python")
 

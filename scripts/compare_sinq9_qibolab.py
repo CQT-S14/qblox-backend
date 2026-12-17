@@ -29,7 +29,7 @@ def guard(run):
     branch = subprocess.check_output(
         ["git", "-C", str(ROOT), "branch", "--show-current"], text=True
     ).strip()
-    if branch != "eo-2qgates-paul-calibration":
+    if branch not in ("main", "eo-2qgates-paul-calibration"):
         raise RuntimeError(f"Wrong branch: {branch}")
     if Path(os.environ.get("QIBOLAB_PLATFORMS", "")) != PLATFORM_DIR:
         raise RuntimeError(f"QIBOLAB_PLATFORMS must be {PLATFORM_DIR}")

@@ -33,8 +33,8 @@ sbatch --parsable --reservation=qblox_sinq9_screen --export=ALL,SINQ9_RESERVATIO
 For the five-qubit repetition chain, add `SINQ9_GRAPH=repetition` to the
 `--export` list. The Slurm script allows one hour for the larger screen.
 
-The batch script selects `.venv_2qgates` explicitly and checks the feature
-branch. The Python runner checks the reservation and that its job is the only
+The batch script selects `.venv_2qgates` explicitly and accepts the branches
+`main` and `eo-2qgates-paul-calibration`. The Python runner checks the reservation and that its job is the only
 running Slurm job on `nqch-login` before each experiment. The reservation does
 not stop users who connect to the instrument directly from another machine.
 When validation is done, the sudo account can release the reservation with

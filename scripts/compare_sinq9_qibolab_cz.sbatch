@@ -10,7 +10,7 @@
 
 set -euo pipefail
 ROOT=/mnt/home/nqch-deploy/test-qblox-backend/qblox-backend
-test "$(git -C "$ROOT" branch --show-current)" = eo-2qgates-paul-calibration
+[[ "$(git -C "$ROOT" branch --show-current)" =~ ^(main|eo-2qgates-paul-calibration)$ ]]
 test -n "${SINQ9_RESERVATION:-}"
 export QIBOLAB_PLATFORMS=/mnt/scratch/qibolab_platforms_nqch
 export PYTHONDONTWRITEBYTECODE=1

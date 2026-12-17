@@ -1,6 +1,6 @@
-# sinq9 branch environment
+# sinq9 environment
 
-This branch requires its own `.venv_2qgates` environment, separate from the
+The sinq9 workflow requires its own `.venv_2qgates` environment, separate from the
 single-qubit branch's `.venv`. The local instance was created for offline proof.
 The server instance is at
 `/mnt/home/nqch-deploy/test-qblox-backend/qblox-backend/.venv_2qgates`.
@@ -22,7 +22,7 @@ The wrapper and runtime refer only to `.venv_2qgates`; they do not call into
 the single-qubit environment. Reinstalling `qblox-instruments` can replace the wrapper,
 so repeat the server dummy-assembly checks after any reinstall.
 
-The server backend uses `eo-2qgates-paul-calibration` and its dedicated
-environment. It passed `pip check`, the offline test suite, and dummy assembly
+The sinq9 workflow was validated on the server from
+`eo-2qgates-paul-calibration` in its dedicated environment. It passed `pip check`, the offline test suite, and dummy assembly
 of the three runnable notebook circuits. Subsequent reserved hardware runs
 were completed from those notebook cells.
