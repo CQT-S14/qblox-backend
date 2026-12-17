@@ -116,7 +116,7 @@ class HardwareRunner:
             match = re.fullmatch(r"out([01])_in[01]_lo_freq", name)
             if match:
                 parameter = f"in{match[1]}_att"
-                module.parameters[parameter].set(min(inputs.get(parameter, 20.0), 20.0))
+                module.parameters[parameter].set(max(inputs.get(parameter, 20.0), 20.0))
         for name, value in los.items():
             module.parameters[name].set(value)
         for name, value in inputs.items():

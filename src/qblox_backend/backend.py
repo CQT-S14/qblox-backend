@@ -3,6 +3,7 @@
 from collections.abc import Sequence
 from numbers import Integral
 from pathlib import Path
+import sys
 import warnings
 
 from qibo.backends import NumpyBackend
@@ -31,6 +32,10 @@ class QbloxBackend(NumpyBackend):
 
     def __init__(self, *, physical_qubits, platform=None, configuration_path=None,
                  target="emulator", output_dir=None, seed=None, cluster=None):
+        if Path(sys.prefix).name != ".venv_2qgates":
+            raise RuntimeError(
+                "sinq9 calibration branch requires its dedicated .venv_2qgates environment"
+            )
         if isinstance(physical_qubits, (str, bytes)) or not isinstance(
             physical_qubits, Sequence
         ):
@@ -67,6 +72,8 @@ class QbloxBackend(NumpyBackend):
         self.output_dir = None if output_dir is None else Path(output_dir)
         self.seed = seed
         self._physical_qubits = names
+        self._verified_readout: set[str] = set()
+        self._ssro_capture = False
         from .hardware import HardwareRunner
 
         # connects lazily, at the first execution on the cluster
@@ -115,9 +122,27 @@ class QbloxBackend(NumpyBackend):
         updated = type(self.configuration).model_validate(payload)
         self.configuration = updated
         self._runner.config = updated
+        self._verified_readout.discard(qubit)
+
+    def mark_readout_verified(self, qubit):
+        """Permit circuit execution after fresh hardware verification of this qubit."""
+        if qubit not in self.physical_qubits:
+            raise ValueError(f"Qubit {qubit} is outside the current placement")
+        self._verified_readout.add(qubit)
 
     def execute_circuit(self, circuit, initial_state=None, nshots=1000):
         """Prepare and execute one circuit, retaining final and feedback outcomes."""
+        if self.target == "cluster" and not self._ssro_capture:
+            from qibo import gates
+
+            measured = {self.physical_qubits[q] for gate in circuit.queue
+                        if isinstance(gate, gates.M) for q in gate.target_qubits}
+            missing = measured - self._verified_readout
+            if missing:
+                raise RuntimeError(
+                    "Fresh SSRO verification is required before hardware execution for "
+                    + ", ".join(sorted(missing))
+                )
         if initial_state is not None:
             raise ValueError("QRC execution does not accept simulator initial_state; prepare it with gates")
         if isinstance(nshots, bool) or not isinstance(nshots, Integral) or nshots <= 0:

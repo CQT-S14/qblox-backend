@@ -202,16 +202,13 @@ class _Waveforms:
             raise CodegenError(f"Waveform memory exceeded on {resource}: {samples}.")
 
 
-def drag(duration: int, rel_sigma: float, beta: float, waveform: str = "legacy_drag") -> np.ndarray:
-    """Complex DRAG envelope with unit peak (``beta`` in ns)."""
+def drag(duration: int, rel_sigma: float, beta: float, waveform: str = "qibolab_drag") -> np.ndarray:
+    """QiboLab DRAG envelope, matching scipy.signal.windows.gaussian samples."""
     t = np.arange(duration)
-    mu = duration / 2 if waveform == "carlo_drag" else (duration - 1) / 2
+    mu = (duration - 1) / 2
     sigma = rel_sigma * duration
     g = np.exp(-((t - mu) ** 2) / (2 * sigma**2))
     derivative = beta * (-(t - mu) / sigma**2) * g
-    if waveform == "carlo_drag":
-        g -= (g[0] + g[-1]) / 2
-        derivative -= (derivative[0] + derivative[-1]) / 2
     return g + 1j * derivative
 
 
@@ -267,25 +264,33 @@ def _emit_op(w: _Writer, op: TimedOp, ctx: _Context) -> None:
     q = ctx.platform.qubits.get(name)
     if isinstance(op.op, DrivePulse):
         d = q.drive
-        if d.pi_half_amplitude is not None and math.isclose(
-            op.op.theta, math.pi / 2, rel_tol=0, abs_tol=1e-10
-        ):
+        if math.isclose(op.op.theta, math.pi / 2, rel_tol=0, abs_tol=1e-10):
             amplitude = d.pi_half_amplitude
+            samples = d.pi_half_duration
+            rel_sigma = d.pi_half_rel_sigma
+            beta = d.pi_half_drag_beta
+        elif math.isclose(op.op.theta, math.pi, rel_tol=0, abs_tol=1e-10):
+            amplitude = d.pi_amplitude
+            samples = d.duration
+            rel_sigma = d.rel_sigma
+            beta = d.drag_beta
         else:
-            amplitude = d.pi_amplitude * op.op.theta / math.pi
+            raise CodegenError(f"No calibrated RX pulse for angle {op.op.theta:g} on {name}")
         env = (
             amplitude
             * np.exp(1j * op.op.phi)
-            * drag(d.duration, d.rel_sigma, d.drag_beta, d.waveform)
+            * drag(samples, rel_sigma, beta, d.waveform)
         )
         key = ("drive", round(op.op.theta, 9), round(op.op.phi, 9))
         i, qq = ctx.waveforms.add(key, env.real, env.imag)
         comment = f"Rxy({op.op.theta:.4f}, {op.op.phi:.4f})"
         w.rt("play", i, qq, duration=op.duration, comment=comment)
     elif isinstance(op.op, FluxPulse):
-        values = np.full(op.duration, op.op.amplitude)
+        values = np.zeros(op.duration)
+        values[op.op.leading_idle:op.op.leading_idle + op.op.pulse_duration] = op.op.amplitude
         i, qq = ctx.waveforms.add(
-            ("flux", op.op.amplitude, op.duration), values, 0 * values
+            ("flux", op.op.amplitude, op.duration, op.op.leading_idle, op.op.pulse_duration),
+            values, 0 * values
         )
         w.rt("play", i, qq, duration=op.duration, comment=f"CZ{op.op.pair}")
     elif isinstance(op.op, Readout):
@@ -327,7 +332,8 @@ def _emit_block(w: _Writer, block: Block, r: Resource, ctx: _Context) -> None:
     w.emit(f"set_cond 0, 0, 0, {GRID}", "end if")
 
 
-def _program(r: Resource, ctx: _Context, nshots: int) -> str:
+def _program(r: Resource, ctx: _Context, nshots: int,
+             output_alignment: int = 0) -> str:
     sched, timing = ctx.schedule, ctx.platform.timing
     receiver = r in sched.receivers
     w = _Writer()
@@ -343,6 +349,9 @@ def _program(r: Resource, ctx: _Context, nshots: int) -> str:
     w.emit("reset_ph")
     w.rt("upd_param", duration=GRID)
     w.rt("latch_rst" if receiver else "wait", duration=GRID)
+    if output_alignment and r[0] != "flux":
+        w.rt("wait", duration=output_alignment,
+             comment="align QRC output with QCM flux")
     w.time = 0  # schedule time
     items: list[tuple[int, TimedOp | Block]] = [
         (op.start, op) for op in sched.ops if op.resource == r
@@ -354,6 +363,9 @@ def _program(r: Resource, ctx: _Context, nshots: int) -> str:
             _emit_op(w, item, ctx)
     w.until(sched.duration)
     w.wait(timing.relaxation_time, "relaxation")
+    if output_alignment and r[0] == "flux":
+        w.rt("wait", duration=output_alignment,
+             comment="match aligned QRC shot period")
     w.emit("add R1, 1, R1")
     w.emit("loop R0, @shot")
     w.emit("stop")
@@ -376,7 +388,13 @@ def _sequencer_settings(r: Resource, ctx: _Context) -> dict[str, Any]:
     platform, sched = ctx.platform, ctx.schedule
     kind, name, _ = r
     q = platform.qubits.get(name)
-    settings: dict[str, Any] = {"sync_en": True}
+    settings: dict[str, Any] = {
+        "sync_en": True,
+        "offset_awg_path0": 0.0,
+        "offset_awg_path1": 0.0,
+        "marker_ovr_en": True,
+        "marker_ovr_value": 15,
+    }
     if kind == "drive":
         lo = platform.modules[q.drive.slot].outputs[q.drive.port].lo_frequency
         settings["nco_freq"] = _check_frequency(
@@ -402,7 +420,8 @@ def _sequencer_settings(r: Resource, ctx: _Context) -> dict[str, Any]:
                 "thresholded_acq_trigger_invert": False,
             }
     else:
-        settings["mod_en_awg"] = False
+        # QCM flux sequencers are baseband; their SDK has no mod_en_awg parameter.
+        pass
     if r in sched.receivers:
         inversions = sched.inversions.get(r, {})
         for address in sched.addresses.values():
@@ -436,6 +455,29 @@ def _module_settings(platform: PlatformConfig, slots: set[int]) -> dict[int, dic
         else:
             for port, offset in module.offsets.items():
                 settings[f"out{port - 1}_offset"] = offset
+        for port in module.delay_compensation_ports:
+            prefix = f"out{port - 1}"
+            settings[f"{prefix}_fir_config"] = "delay_comp"
+            for n in range(4):
+                settings[f"{prefix}_exp{n}_config"] = "delay_comp"
+        for port, filters in module.output_filters.items():
+            prefix = f"out{port - 1}"
+            firs = [f for f in filters if f["kind"] == "fir"]
+            exps = [f for f in filters if f["kind"] == "exp"]
+            if len(firs) > 1 or len(exps) > 4 or len(firs) + len(exps) != len(filters):
+                raise CodegenError(f"Unsupported QiboLab filter stack on slot {slot}, port {port}")
+            if firs:
+                settings[f"{prefix}_fir_config"] = "enabled"
+                coefficients = firs[0]["coefficients"]
+                if not 1 <= len(coefficients) <= 32:
+                    raise CodegenError(f"FIR on slot {slot}, port {port} has invalid length")
+                # Qblox SDK requires 32 taps. Trailing zero taps preserve the
+                # shorter impulse response in the pinned source exactly.
+                settings[f"{prefix}_fir_coeffs"] = coefficients + [0.0] * (32 - len(coefficients))
+            for n, exp in enumerate(exps):
+                settings[f"{prefix}_exp{n}_config"] = "enabled"
+                settings[f"{prefix}_exp{n}_amplitude"] = exp["amplitude"]
+                settings[f"{prefix}_exp{n}_time_constant"] = exp["tau"]
         out[slot] = settings
     return out
 
@@ -456,12 +498,14 @@ def generate(
 ) -> CompiledProgram:
     """Generate the sequencer programs and settings of ``schedule``."""
     resources = schedule.resources()
+    output_alignment = (platform.timing.qrc_qcm_output_alignment
+                        if any(r[0] == "flux" for r in resources) else 0)
     allocation = allocate(platform, resources)
     sequencers = []
     readout = {}
     for r in sorted(resources):
         ctx = _Context(platform, schedule, nshots)
-        program = _program(r, ctx, nshots)
+        program = _program(r, ctx, nshots, output_alignment)
         ctx.waveforms.check(r)
         slot, conn = _connection(platform, r)
         if r[0] == "readout":
@@ -487,6 +531,7 @@ def generate(
         nshots=nshots,
         sequencers=sequencers,
         modules=_module_settings(platform, slots),
-        shot_duration=PREAMBLE + schedule.duration + platform.timing.relaxation_time,
+        shot_duration=PREAMBLE + schedule.duration + platform.timing.relaxation_time
+                      + output_alignment,
         readout=readout,
     )

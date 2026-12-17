@@ -6,7 +6,7 @@ The emulator plays the schedule as the cluster would:
   there is no frame: virtual Z rotations only exist as phase offsets baked by the
   compiler;
 - flux pulses are a CZ with the uncorrected dynamical phases of the calibration
-  (``Rz(-correction)`` on each qubit), which the compiler must cancel;
+  (``Rz(+correction)`` on each qubit), which the compiler must cancel;
 - measurement results are sent as triggers that reach every receiving sequencer
   ``latency`` ns after the end of the integration, where they increment counters
   (cleared by ``latch_rst``);
@@ -112,6 +112,8 @@ class _Shot:
             u = gates.rxy(op.op.theta, op.op.phi)
             self.state = _apply(self.state, u, [self.index[op.resource[1]]], self.n)
         elif isinstance(op.op, FluxPulse):
+            if not op.op.apply_gate:
+                return
             a, b = op.op.pair
             self.state = _apply(self.state, CZ, [self.index[a], self.index[b]], self.n)
             # uncorrected dynamical phases, also on spectator qubits
@@ -119,7 +121,7 @@ class _Shot:
             for q, c in corr.items():
                 if q in self.index:
                     self.state = _apply(
-                        self.state, gates.rz(-c), [self.index[q]], self.n
+                        self.state, gates.rz(c), [self.index[q]], self.n
                     )
 
     def readout(self, op: TimedOp) -> None:

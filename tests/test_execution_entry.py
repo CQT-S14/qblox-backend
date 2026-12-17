@@ -68,6 +68,9 @@ class ExecutionEntryTests(RestoreGlobal, unittest.TestCase):
 
     def test_cluster_target_delegates_to_the_runner(self):
         instance = backend(("q1", "q2"), target="cluster")
+        # Runner dispatch is tested here; SSRO fitting is covered separately.
+        instance.mark_readout_verified("q1")
+        instance.mark_readout_verified("q2")
 
         def fake_execute(compiled):
             events = np.zeros((compiled.nshots, len(compiled.schedule.events)), dtype=int)

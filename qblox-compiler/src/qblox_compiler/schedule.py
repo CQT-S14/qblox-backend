@@ -106,6 +106,9 @@ class DrivePulse:
 class FluxPulse:
     amplitude: float
     pair: tuple[str, str]
+    leading_idle: int
+    pulse_duration: int
+    apply_gate: bool
 
 
 @dataclass(frozen=True)
@@ -405,7 +408,7 @@ class Scheduler:
         for s in stmts:
             if s.name == "cz":
                 cz = self.platform.cz_for(*(self.names[q] for q in s.qubits))
-                res.add(("flux", cz.flux_resource))
+                res |= {("flux", c.flux_line) for c in cz.components}
                 # phase corrections are physical pulses inside branches
                 res |= {("drive", q) for q in self._cz_corrections(cz)}
             else:
@@ -424,7 +427,15 @@ class Scheduler:
             theta, phi = 2 * math.pi - theta, phi + math.pi
         # Preserve the calibrated waveform length in DriveConfig. A play starts
         # those exact samples, then its output is zero until the next grid point.
-        samples = self._drive(name).duration
+        drive = self._drive(name)
+        if math.isclose(theta, math.pi / 2, rel_tol=0, abs_tol=1e-10):
+            samples = drive.pi_half_duration
+        elif math.isclose(theta, math.pi, rel_tol=0, abs_tol=1e-10):
+            samples = drive.duration
+        elif theta > EPS:
+            raise CompilationError(f"No calibrated RX pulse for angle {theta:g} on {name}")
+        else:
+            return start
         duration = ((samples + GRID - 1) // GRID) * GRID
         if theta > EPS:
             out.append(
@@ -455,7 +466,13 @@ class Scheduler:
     def _gate(self, g: ir.Gate) -> None:
         names = [self.names[q] for q in g.qubits]
         if g.name != "cz":
-            self._apply_1q(self.pending, names[0], gates.matrix(g))
+            unitary = gates.matrix(g)
+            # Preserve a preceding calibrated rotation before a virtual-Z
+            # gate. Folding H followed by T into one Euler angle requests an
+            # uncalibrated pi/4 drive pulse.
+            if abs(unitary[0, 1]) < EPS and abs(unitary[1, 0]) < EPS:
+                self._flush(names[0])
+            self._apply_1q(self.pending, names[0], unitary)
             return
         a, b = names
         cz = self.platform.cz_for(a, b)
@@ -466,25 +483,32 @@ class Scheduler:
         for n in involved:
             self._flush(n)
         start = max(
-            [self.flux_free[cz.flux_resource]] + [self.cursor[n] for n in involved]
+            [self.flux_free[c.flux_line] for c in cz.components]
+            + [self.cursor[n] for n in involved]
         )
-        self.ops.append(
-            TimedOp(
-                start,
-                cz.duration,
-                ("flux", cz.flux_resource, 0),
-                FluxPulse(cz.amplitude, (a, b)),
-            )
-        )
+        for index, component in enumerate(cz.components):
+            self.ops.append(TimedOp(
+                start, cz.duration, ("flux", component.flux_line, 0),
+                FluxPulse(component.amplitude, (a, b),
+                          component.leading_idle, component.pulse_duration,
+                          index == 0),
+            ))
         end = start + cz.duration
-        self.flux_free[cz.flux_resource] = end
+        for component in cz.components:
+            self.flux_free[component.flux_line] = end
         for n in involved:
             self.cursor[n] = end
         for q, c in corrections.items():
-            self.frame[q] += c  # virtual Z correction
+            # QiboLab VirtualZ(+c) advances the QRC pulse phase by +c.
+            # The logical frame has the opposite sign to that physical phase.
+            self.frame[q] -= c
 
     def _resource_free(self, r: Role) -> int:
         return self.flux_free[r[1]] if r[0] == "flux" else self.cursor[r[1]]
+
+    def _feedback_arrival_delay(self, r: Role) -> int:
+        """QCM flux sequencers see QRC readout triggers later on their clock."""
+        return self.platform.timing.qrc_qcm_output_alignment if r[0] == "flux" else 0
 
     def _measure(self, m: ir.Measure) -> None:
         name = self.names[m.qubit]
@@ -547,7 +571,7 @@ class Scheduler:
                     f"Measuring on {emitter} requires resetting the trigger counters "
                     f"of {r}, which still needs results {sorted(still_needed)}."
                 )
-            t = max(self._resource_free(r), arrived)
+            t = max(self._resource_free(r), arrived + self._feedback_arrival_delay(r))
             self.latch_times[r].append(t)
             for lane in range(self.lanes[r]):
                 self.ops.append(TimedOp(t, GRID, (*r, lane), LatchReset()))
@@ -585,6 +609,8 @@ class Scheduler:
             self._flush(q)
         used_events = sorted({e for _, evs, _, _ in blocks for e in evs})
         ready = max((self.events[e].ready for e in used_events), default=0)
+        if used_events:
+            ready += max((self._feedback_arrival_delay(r) for r in resources), default=0)
         start = max(
             [ready]
             + [self.cursor[q] for q in qubits]
@@ -703,20 +729,20 @@ class Scheduler:
             involved = [*names, *(q for q in corrections if q not in names)]
             for n in involved:
                 flush(n)
-            t = max([flux_local[cz.flux_resource]] + [local[n] for n in involved])
-            ops.append(
-                TimedOp(
-                    t,
-                    cz.duration,
-                    ("flux", cz.flux_resource, 0),
-                    FluxPulse(cz.amplitude, tuple(names)),
-                )
-            )
-            flux_local[cz.flux_resource] = t + cz.duration
+            t = max([flux_local[c.flux_line] for c in cz.components]
+                    + [local[n] for n in involved])
+            for index, component in enumerate(cz.components):
+                ops.append(TimedOp(
+                    t, cz.duration, ("flux", component.flux_line, 0),
+                    FluxPulse(component.amplitude, tuple(names),
+                              component.leading_idle, component.pulse_duration,
+                              index == 0),
+                ))
+                flux_local[component.flux_line] = t + cz.duration
             for n in involved:
                 local[n] = t + cz.duration
             for q, c in corrections.items():
-                self._apply_1q(pending, q, gates.rz(c))
+                self._apply_1q(pending, q, gates.rz(-c))
         for name in list(pending):
             flush(name)
         if not ops:

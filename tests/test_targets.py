@@ -27,6 +27,7 @@ def test_same_compilation_or_same_missing_gate_in_both_modes(name):
 
 def test_hardware_failure_never_falls_back_to_emulation():
     instance = backend(("q2",), target="cluster", cluster=object())
+    instance.mark_readout_verified("q2")
     with patch.object(instance._runner, "execute", side_effect=ConnectionError("unavailable")), \
          patch("qblox_backend.emulator.simulate", side_effect=AssertionError("fallback")) as emulate:
         with pytest.raises(ConnectionError, match="unavailable"):

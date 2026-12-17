@@ -1,4 +1,4 @@
-"""Shared test helpers: Carlo configuration and Qibo global-state restoration."""
+"""Shared test helpers: pinned sinq9 configuration and Qibo global-state restoration."""
 
 from collections import Counter
 from pathlib import Path
@@ -7,7 +7,7 @@ import os
 from qibo.backends import _Global
 
 ROOT = Path(__file__).resolve().parents[1]
-PLATFORM = Path(os.environ.get("QBLOX_TEST_CONFIG", ROOT / "configs/garnet")).resolve()
+PLATFORM = Path(os.environ.get("QBLOX_TEST_CONFIG", ROOT / "configs/qibolab")).resolve()
 PLATFORMS = PLATFORM.parent
 
 

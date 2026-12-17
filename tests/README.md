@@ -1,36 +1,22 @@
-# Offline verification
+# sinq9 branch offline checks
 
-Run `python -m pytest` after supplying Carlo's `dut_config_garnet.yaml` and
-`hw_config_garnet.json` under `configs/garnet`. Test helpers
-can alternatively read `QBLOX_TEST_CONFIG`. Standalone runner checks require the
-source path selected in the runner itself. There is no synthetic valid platform or
-emulator fallback when those sources are absent.
+Run `./.venv_2qgates/bin/python -m pytest -q` from the backend root. The
+acceptance tests in `test_sinq9_offline.py` compare the pinned source to the
+platform model, check all five enabled dual-flux CZ waveforms, dummy-assemble
+the exact fast-reset, teleportation, and repetition notebook circuits, check
+per-qubit SSRO reference assembly, and require unsupported CZ graphs to fail
+before execution.
 
-All circuit compilation/execution and schedule emulation tests use Carlo's same
-configuration. Vendor dummy instruments match its module inventory. Negative-input
-tests deliberately corrupt copies of those files to assert rejection; lifecycle
-tests inject acquisition data/failures but do not replace wiring or calibration.
-Sockets are blocked and vendor assembler scratch files stay in temporary folders.
+The compiler's general semantic tests use the pinned pi and pi/2 pulse
+angles. Six cases needing unavailable CZ edges are skipped. This suite uses
+only Qblox dummy instruments and local simulation; it does not validate the
+physical device.
 
-- `test_setup.py`: actual source lookup, read-only loading, placement and selection.
-- `test_pipeline.py`: conversion, bindings, placement, preflight and missing CZ checks.
-- `test_execution_entry.py`: normal Qibo dispatch and result validation.
-- `test_results.py`: available circuit results versus Qibo, register correlations,
-  bit ordering, persistence and independent result histories.
-- `test_targets.py`: identical configuration and compiled payload across targets,
-  identical rejection of missing calibration, and no hardware-to-emulator fallback.
-- `test_examples.py`: same scripts/configuration/placement with only target changed.
-- `test_garnet.py`: waveform equality to Carlo's helper, actual source conversions,
-  all nine routes, and both reset runner modes (hardware connections replaced by
-  vendor dummy instruments, acquisition records explicitly injected).
-- `test_hardware_lifecycle.py`: bias restoration, repeated runs and error cleanup.
-- `compiler/`: gate/parser unit checks and scheduling/assembly/emulation on actual
-  Carlo configuration with explicit test placements.
-
-Entangling execution tests are marked skipped until their required pairs have real
-CZ calibration. They must not pass using fictional CZ parameters. Missing-gate
-rejection is tested in both modes. Pure logical gate-decomposition identities are
-still tested independently of calibration.
-
-The emulator still reads schedules, not Q1ASM; instruction-level emulation remains
-deferred. Dummy assembly and injected records do not establish hardware behavior.
+On the server, `./.venv_2qgates/bin/python -m pytest -q --disable-warnings`
+reported 117 passed, 12 skipped, and 23 subtests passed. Six additional skips
+occur because the sibling conditional-operations notebook checkout is local;
+the exact notebook circuit definitions were separately sent to the server's
+dedicated backend Python and dummy-assembled there. Fast reset, T-gate teleportation, and
+quantum-state teleportation passed at that time. The newly pinned repetition
+chain now passes offline assembly; surface code still stops at the missing-CZ
+check. Offline assembly does not validate the physical CZ action.

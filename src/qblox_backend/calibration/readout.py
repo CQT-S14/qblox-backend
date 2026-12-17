@@ -1,8 +1,8 @@
-"""Explicit single-shot readout calibration before circuit execution.
+"""Fresh per-qubit single-shot readout calibration before circuit execution.
 
-Two labelled reference acquisitions follow Carlo's SSRO idea, using our backend's
-exact pulse/readout path. Actual clouds are fitted because X preparation can fail.
-No stored YAML is rewritten and no classification values are hard-coded.
+Two labelled reference acquisitions use the backend's actual sinq9-calibrated
+drive/readout path. Actual clouds are fitted because X preparation can fail.
+Source JSON files are never rewritten and no boundary is hard-coded.
 """
 import json
 import numpy as np
@@ -12,11 +12,11 @@ from qibo import Circuit, gates
 from .acquisition import capture_circuit as run
 
 
-def reference_circuit(excited=False):
-    circuit = Circuit(1)
+def reference_circuit(nqubits, logical_qubit, excited=False):
+    circuit = Circuit(nqubits)
     if excited:
-        circuit.add(gates.X(0))
-    circuit.add(gates.M(0, register_name="measurement"))
+        circuit.add(gates.X(logical_qubit))
+    circuit.add(gates.M(logical_qubit, register_name="measurement"))
     return circuit
 
 
@@ -62,6 +62,19 @@ def fit_discriminator(ground, x_reference):
     if order[0] == order[1]:
         raise RuntimeError('Could not label distinct reference clouds')
     means, covariance, weights = means[order], covariance[order], weights[order]
+    def excited_fraction(iq):
+        likelihood = np.column_stack([
+            multivariate_normal.logpdf(iq, means[k], covariance[k])
+            for k in range(2)
+        ])
+        return float(np.mean(np.argmax(likelihood, axis=1) == 1))
+    ground_excited = excited_fraction(ground)
+    x_excited = excited_fraction(x_reference)
+    if x_excited < .15 or x_excited - ground_excited < .10:
+        raise RuntimeError(
+            'X reference does not populate the excited I/Q cloud above the relaxed '
+            f'reference: ground={ground_excited:.3f}, X={x_excited:.3f}'
+        )
     delta = means[1]-means[0]
     magnitude = np.linalg.norm(delta)
     if magnitude < 1e-8:
@@ -71,12 +84,14 @@ def fit_discriminator(ground, x_reference):
     if separation < 3.5:
         raise RuntimeError(f'Reference-cloud separation is insufficient: {separation:.3f} sigma')
     rotation = float((-np.degrees(np.arctan2(delta[1],delta[0])))%360)
-    # Carlo's center-line construction, using actual cloud centers rather than
+    # Use actual cloud centers for the boundary rather than
     # mistaking an impure X-prepared ensemble mean for a pure excited centroid.
     threshold = float(axis@(means[0]+means[1])/2)
     return {'rotation_degrees':rotation, 'integrated_threshold':threshold,
             'centers':means.tolist(), 'covariances':covariance.tolist(),
             'separation_sigma':float(separation), 'pooled_cloud_weights':weights.tolist(),
+            'ground_excited_cloud_fraction':ground_excited,
+            'x_excited_cloud_fraction':x_excited,
             'method':'two Gaussian clouds; relaxed reference anchors 0; midpoint boundary',
             'interpretation':'cloud discrimination estimates, not independently measured state-preparation/readout fidelity'}
 
@@ -110,24 +125,47 @@ def assess_verification(ground_payload, x_payload, calibration):
     return report
 
 
-def calibrate_readout(backend, reference_shots=5000, verification_shots=1000):
+def calibrate_readout(backend, reference_shots=5000, verification_shots=1000,
+                      physical_qubits=None):
+    """Fit and verify every requested qubit; default to all placed qubits.
+
+    The caller should pass the measured qubits of its circuit, or omit the argument
+    to calibrate the full placement. Any failed qubit stops downstream execution.
+    """
     if backend.target != "cluster":
         raise ValueError("Measured SSRO calibration requires explicit target=cluster")
-    if len(backend.physical_qubits) != 1:
-        raise ValueError("SSRO calibration currently supports one explicitly placed qubit")
-    print('\nSSRO calibration: passive-relaxation and X references; old YAML classifier is ignored for fitting.',flush=True)
-    ground = run(reference_circuit(), 'ssro_ground_reference', backend=backend, shots=reference_shots)
-    excited = run(reference_circuit(True), 'ssro_x_reference', backend=backend, shots=reference_shots)
-    calibration = fit_discriminator(iq_from(ground)[0], iq_from(excited)[0])
-    backend.set_readout_discriminator(backend.physical_qubits[0],rotation_degrees=calibration['rotation_degrees'],integrated_threshold=calibration['integrated_threshold'])
-    print('\nQBLOX_SSRO_CALIBRATION='+json.dumps(calibration,allow_nan=False),flush=True)
-    print(f"\nMeasured rotation: {calibration['rotation_degrees']:.6f} degrees; integrated threshold: {calibration['integrated_threshold']:.9g}",flush=True)
-    check_ground = run(reference_circuit(), 'ssro_ground_verification', backend=backend, shots=verification_shots)
-    check_x = run(reference_circuit(True), 'ssro_x_verification', backend=backend, shots=verification_shots)
-    verification = assess_verification(check_ground,check_x,calibration)
-    print('\nQBLOX_SSRO_VERIFICATION='+json.dumps(verification,allow_nan=False),flush=True)
-    if not verification['passed']:
-        raise RuntimeError('Fresh SSRO classification verification failed; downstream circuits were not run. Inspect I/Q and verification report.')
-    if verification['preparation_warning']:
-        print('\nWARNING: classifier verification passed, but X-reference preparation remains imperfect. Do not call its one fraction readout fidelity.',flush=True)
-    return calibration,verification
+    requested = tuple(backend.physical_qubits if physical_qubits is None else physical_qubits)
+    if not requested or len(set(requested)) != len(requested):
+        raise ValueError("Provide distinct physical qubits for readout calibration")
+    unknown = set(requested) - set(backend.physical_qubits)
+    if unknown:
+        raise ValueError(f"Readout calibration qubits are outside the placement: {sorted(unknown)}")
+    reports = {}
+    for physical in requested:
+        logical = backend.physical_qubits.index(physical)
+        nqubits = len(backend.physical_qubits)
+        print(f'\nSSRO calibration of {physical}: passive-relaxation and X references; saved threshold is ignored for fitting.', flush=True)
+        ground = run(reference_circuit(nqubits, logical), f'ssro_{physical}_ground_reference',
+                     backend=backend, shots=reference_shots, logical_qubit=logical)
+        excited = run(reference_circuit(nqubits, logical, True), f'ssro_{physical}_x_reference',
+                      backend=backend, shots=reference_shots, logical_qubit=logical)
+        calibration = fit_discriminator(iq_from(ground)[0], iq_from(excited)[0])
+        backend.set_readout_discriminator(physical,
+            rotation_degrees=calibration['rotation_degrees'],
+            integrated_threshold=calibration['integrated_threshold'])
+        print('\nQBLOX_SSRO_CALIBRATION=' + json.dumps(
+            {"physical_qubit": physical, **calibration}, allow_nan=False), flush=True)
+        check_ground = run(reference_circuit(nqubits, logical), f'ssro_{physical}_ground_verification',
+                           backend=backend, shots=verification_shots, logical_qubit=logical)
+        check_x = run(reference_circuit(nqubits, logical, True), f'ssro_{physical}_x_verification',
+                      backend=backend, shots=verification_shots, logical_qubit=logical)
+        verification = assess_verification(check_ground, check_x, calibration)
+        print('\nQBLOX_SSRO_VERIFICATION=' + json.dumps(
+            {"physical_qubit": physical, **verification}, allow_nan=False), flush=True)
+        if not verification['passed']:
+            raise RuntimeError(f'Fresh SSRO verification failed for {physical}; circuit was not run.')
+        backend.mark_readout_verified(physical)
+        if verification['preparation_warning']:
+            print(f'\nWARNING: {physical} classifier passed, but X preparation remains imperfect.', flush=True)
+        reports[physical] = {"calibration": calibration, "verification": verification}
+    return reports

@@ -294,14 +294,14 @@ def combined_conditions():
     c.add(
         qgates.IfElse(
             conditions.xor_of(first.is_one(), second.is_one()),
-            then_do=qgates.RY(2, 0.8),
+            then_do=qgates.RY(2, np.pi / 2),
         )
     )
     c.add(qgates.M(2, register_name="result"))
     return c
 
 
-def teleportation(theta=1.1765, phi=5.9735):
+def teleportation(theta=np.pi / 2, phi=5.9735):
     c = Circuit(3)
     c.add(qgates.U3(0, theta, phi, 0.0))
     c.add(qgates.H(1))
