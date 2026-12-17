@@ -12,7 +12,7 @@ from qblox_backend import QbloxBackend
 from qblox_backend.calibration.readout import reference_circuit
 from qblox_backend.calibration.readout import calibrate_readout
 from qblox_backend.configuration import load_platform
-from qblox_compiler.schedule import DrivePulse
+from qblox_compiler.schedule import DrivePulse, FluxPulse
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -140,6 +140,21 @@ def test_qrc_qcm_output_alignment_for_sinq9_cz_only():
     reference = single.prepare_circuit(reference_circuit(1, 0), nshots=10)
     assert all("align QRC output with QCM flux" not in seq.program
                for seq in reference.compiled.sequencers)
+
+
+def test_conditional_cz_waits_for_feedback_at_flux_sequencers():
+    backend = QbloxBackend(configuration_path=CONFIG, physical_qubits=("q3", "q4", "q9"))
+    circuit = Circuit(3)
+    circuit.add(gates.H(2))
+    feedback = circuit.add(gates.M(2, collapse=True, register_name="feedback"))
+    circuit.add(gates.IfElse(feedback.is_one(), then_do=gates.CZ(0, 1)))
+    circuit.add(gates.M(0, 1))
+    prepared = backend.prepare_circuit(circuit, nshots=10)
+    assert prepared.preflight is not None
+    assert len(prepared.schedule.blocks) == 1
+    block = prepared.schedule.blocks[0]
+    assert sum(isinstance(op.op, FluxPulse) for op in block.ops) == 2
+    assert block.start >= prepared.schedule.events[0].ready + 280
 
 
 @pytest.mark.parametrize("pair", (("q3", "q4"), ("q4", "q5"),

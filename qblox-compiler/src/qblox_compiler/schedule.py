@@ -506,6 +506,10 @@ class Scheduler:
     def _resource_free(self, r: Role) -> int:
         return self.flux_free[r[1]] if r[0] == "flux" else self.cursor[r[1]]
 
+    def _feedback_arrival_delay(self, r: Role) -> int:
+        """QCM flux sequencers see QRC readout triggers later on their clock."""
+        return self.platform.timing.qrc_qcm_output_alignment if r[0] == "flux" else 0
+
     def _measure(self, m: ir.Measure) -> None:
         name = self.names[m.qubit]
         self._flush(name)
@@ -567,7 +571,7 @@ class Scheduler:
                     f"Measuring on {emitter} requires resetting the trigger counters "
                     f"of {r}, which still needs results {sorted(still_needed)}."
                 )
-            t = max(self._resource_free(r), arrived)
+            t = max(self._resource_free(r), arrived + self._feedback_arrival_delay(r))
             self.latch_times[r].append(t)
             for lane in range(self.lanes[r]):
                 self.ops.append(TimedOp(t, GRID, (*r, lane), LatchReset()))
@@ -605,6 +609,8 @@ class Scheduler:
             self._flush(q)
         used_events = sorted({e for _, evs, _, _ in blocks for e in evs})
         ready = max((self.events[e].ready for e in used_events), default=0)
+        if used_events:
+            ready += max((self._feedback_arrival_delay(r) for r in resources), default=0)
         start = max(
             [ready]
             + [self.cursor[q] for q in qubits]
